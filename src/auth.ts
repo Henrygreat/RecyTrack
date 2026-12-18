@@ -175,14 +175,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               select: { passwordVersion: true },
             });
 
-            if (currentUser) {
-              // If passwordVersion has changed, invalidate session by returning empty token
-              if (currentUser.passwordVersion !== token.passwordVersion) {
-                console.log(`Session invalidated for user ${token.id}: password version changed`);
-                return {} as typeof token;
-              }
-              token.passwordVersionCheckedAt = Date.now();
+            if (!currentUser) {
+              // User no longer exists — invalidate the JWT session
+              console.log(`Session invalidated for deleted user ${token.id}`);
+              return {} as typeof token;
             }
+
+            // If passwordVersion has changed, invalidate session by returning empty token
+            if (currentUser.passwordVersion !== token.passwordVersion) {
+              console.log(`Session invalidated for user ${token.id}: password version changed`);
+              return {} as typeof token;
+            }
+            token.passwordVersionCheckedAt = Date.now();
           } catch (error) {
             // On database error, allow request to continue but log
             console.error("Error validating password version:", error);

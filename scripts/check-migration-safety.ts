@@ -228,8 +228,6 @@ function checkPrismaSchema(): Issue[] {
   // Check for composite FK relations without onDelete
   const relationRegex =
     /@relation\(fields:\s*\[\w+,\s*organizationId\][^)]*references:\s*\[\w+,\s*organizationId\](?![^)]*onDelete)/g;
-  let match;
-  let lineNum = 0;
   for (let i = 0; i < lines.length; i++) {
     if (relationRegex.test(lines[i])) {
       issues.push({

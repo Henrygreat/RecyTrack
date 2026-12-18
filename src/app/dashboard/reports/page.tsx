@@ -139,7 +139,7 @@ function SimplePieChart({
   colors: string[];
 }) {
   // Create conic gradient
-  let gradientParts: string[] = [];
+  const gradientParts: string[] = [];
   let currentAngle = 0;
 
   data.forEach((item, index) => {

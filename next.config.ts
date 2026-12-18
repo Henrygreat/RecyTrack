@@ -31,17 +31,13 @@ const securityHeaders = [
   },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+    value: "camera=(self), microphone=(), geolocation=(), interest-cohort=()",
   },
 ];
 
 const nextConfig: NextConfig = {
   output: "standalone",
-
-  eslint: {
-    // Allow builds with ESLint warnings (to be fixed incrementally)
-    ignoreDuringBuilds: true,
-  },
+  serverExternalPackages: ["@react-pdf/renderer"],
 
   // Security headers for all routes (fallback - middleware handles most)
   async headers() {

@@ -794,7 +794,7 @@ export async function lookupAssetWithMedia(scannedValue: string): Promise<AssetM
     }
 
     // Try to find by asset tag, serial number, or customer asset tag
-    let asset = await prisma.asset.findFirst({
+    const asset = await prisma.asset.findFirst({
       where: {
         organizationId,
         OR: [

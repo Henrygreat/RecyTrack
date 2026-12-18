@@ -58,9 +58,9 @@ describe("Security Headers Configuration", () => {
     expect(expectedValue).toBe("strict-origin-when-cross-origin");
   });
 
-  it("should disable unnecessary browser features via Permissions-Policy", () => {
-    const expectedPolicy = "camera=(), microphone=(), geolocation=(), interest-cohort=()";
-    expect(expectedPolicy).toContain("camera=()");
+  it("should allow same-origin camera for barcode scanning and disable unused browser features", () => {
+    const expectedPolicy = "camera=(self), microphone=(), geolocation=(), interest-cohort=()";
+    expect(expectedPolicy).toContain("camera=(self)");
     expect(expectedPolicy).toContain("microphone=()");
     expect(expectedPolicy).toContain("geolocation=()");
   });

@@ -7,7 +7,7 @@
  * - Different rate limiters work independently
  */
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import {
   checkLoginRateLimit,
   resetLoginRateLimit,
@@ -18,6 +18,7 @@ import {
   checkSearchRateLimit,
   checkGlobalRateLimit,
   getRateLimitHeaders,
+  getRateLimitBackend,
   RATE_LIMIT_CONFIG,
 } from "./rate-limit";
 
@@ -263,5 +264,11 @@ describe("IP Normalization", () => {
     const result = await checkLoginRateLimit(email, ip);
 
     expect(result.success).toBe(true);
+  });
+});
+
+describe("Rate Limit Backend Selection", () => {
+  it("should default to memory backend in test environment", () => {
+    expect(getRateLimitBackend()).toBe("memory");
   });
 });

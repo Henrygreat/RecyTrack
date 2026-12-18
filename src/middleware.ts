@@ -103,9 +103,9 @@ function getSecurityHeaders(isDev: boolean): Record<string, string> {
         }
       : {}),
 
-    // Permissions Policy - disable unnecessary browser features
+    // Permissions Policy - allow same-origin camera for barcode scanning, disable unused features
     "Permissions-Policy": [
-      "camera=()",
+      "camera=(self)",
       "microphone=()",
       "geolocation=()",
       "interest-cohort=()", // Disable FLoC

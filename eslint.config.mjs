@@ -29,6 +29,7 @@ const eslintConfig = [
       ".next/**",
       "node_modules/**",
       "prisma/migrations/**",
+      "next-env.d.ts",
       "*.config.js",
       "*.config.mjs",
     ],
