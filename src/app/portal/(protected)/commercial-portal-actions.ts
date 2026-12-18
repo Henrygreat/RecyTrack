@@ -55,12 +55,23 @@ const buybackItemSchema = z.object({
   quantity: z.coerce.number().int().min(1, "Quantity must be at least 1").max(5000),
 });
 
+const IMAGE_DATA_URL_REGEX = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/;
+
 const buybackRequestSchema = z.object({
   siteId: z.string().min(1, "Please select a site"),
   payoutPreference: z.enum(["BACS_PAYOUT", "ACCOUNT_CREDIT"]).default("BACS_PAYOUT"),
   expectedValuePounds: z.coerce.number().min(0).optional(),
   notes: z.string().trim().max(1000).optional(),
   items: z.array(buybackItemSchema).min(1, "Add at least one equipment item to sell"),
+  photos: z
+    .array(
+      z
+        .string()
+        .regex(IMAGE_DATA_URL_REGEX, "Invalid image format (JPEG, PNG, or WebP only)")
+        .max(1_200_000, "Each photo must be under 1.2 MB")
+    )
+    .max(6, "Maximum 6 equipment photos allowed")
+    .default([]),
 });
 
 export async function submitBuybackRequest(input: {
@@ -75,6 +86,7 @@ export async function submitBuybackRequest(input: {
     condition: "EXCELLENT" | "GOOD" | "FAIR" | "FAULTY_PARTS";
     quantity: number;
   }>;
+  photos?: string[];
 }): Promise<{ success?: boolean; error?: string; reference?: string }> {
   try {
     const ctx = await requireCustomerAccess();
@@ -146,6 +158,7 @@ export async function submitBuybackRequest(input: {
           equipmentCategories: ["Buyback / Sell Equipment", ...categories],
           itemEstimate: totalUnits,
           estimatedAssetValue,
+          proofPhotos: data.photos,
           specialHandling: `BUYBACK VALUATION — ${totalUnits} units (${payoutLabel})`,
           customerInstructions: [itemLines, data.notes].filter(Boolean).join("\n\nNotes: "),
         },
@@ -172,6 +185,7 @@ export async function submitBuybackRequest(input: {
             reference,
             totalUnits,
             payoutPreference: data.payoutPreference,
+            photoCount: data.photos.length,
             items: data.items,
           },
         },
@@ -184,10 +198,9 @@ export async function submitBuybackRequest(input: {
       organizationId: ctx.organizationId,
       roles: ["OWNER", "ADMIN", "OPERATIONS"],
       title: `Equipment Buyback Valuation Request (${reference})`,
-      message: `${ctx.customerAccess.customer.name} submitted ${totalUnits} unit(s) for resale/buyback valuation (${payoutLabel}): ${itemLines.slice(
-        0,
-        240
-      )}`,
+      message: `${ctx.customerAccess.customer.name} submitted ${totalUnits} unit(s)${
+        data.photos.length > 0 ? ` with ${data.photos.length} photo(s)` : ""
+      } for resale/buyback valuation (${payoutLabel}): ${itemLines.slice(0, 220)}`,
       entityType: "Collection",
       entityId: created.id,
       actionUrl: `/dashboard/collections/${created.id}`,

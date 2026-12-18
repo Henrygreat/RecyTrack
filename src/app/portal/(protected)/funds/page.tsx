@@ -83,6 +83,7 @@ export default async function PortalFundsPage() {
         estimatedAssetValue: true,
         specialHandling: true,
         customerInstructions: true,
+        proofPhotos: true,
         createdAt: true,
         site: { select: { name: true } },
       },
@@ -152,6 +153,7 @@ export default async function PortalFundsPage() {
         estimatedAssetValue: b.estimatedAssetValue,
         summary: b.specialHandling || `${b.itemEstimate} units`,
         details: b.customerInstructions,
+        photos: b.proofPhotos,
         siteName: b.site?.name || "Site",
         createdAt: b.createdAt.toISOString(),
       }))}

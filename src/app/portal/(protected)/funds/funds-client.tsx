@@ -16,6 +16,7 @@ import {
   ArrowRight,
   X,
   Sparkles,
+  Camera,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { submitBuybackRequest } from "../commercial-portal-actions";
@@ -48,9 +49,42 @@ interface FundsClientProps {
     estimatedAssetValue: number | null;
     summary: string;
     details: string | null;
+    photos: string[];
     siteName: string;
     createdAt: string;
   }>;
+}
+
+const MAX_BUYBACK_PHOTOS = 6;
+const MAX_PHOTO_WIDTH = 1024;
+
+async function compressBuybackPhoto(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Failed to read image file"));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error("Invalid image file"));
+      img.onload = () => {
+        const scale = img.width > MAX_PHOTO_WIDTH ? MAX_PHOTO_WIDTH / img.width : 1;
+        const width = Math.round(img.width * scale);
+        const height = Math.round(img.height * scale);
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Image processing unavailable"));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 interface DraftBuybackItem {
@@ -97,6 +131,8 @@ export function FundsClient({
   );
   const [expectedValuePounds, setExpectedValuePounds] = useState("");
   const [notes, setNotes] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [items, setItems] = useState<DraftBuybackItem[]>([
     {
       category: "Laptops",
@@ -126,6 +162,34 @@ export function FundsClient({
     setItems((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const remaining = MAX_BUYBACK_PHOTOS - photos.length;
+    if (remaining <= 0) {
+      setError(`You can attach up to ${MAX_BUYBACK_PHOTOS} equipment photos per valuation request.`);
+      return;
+    }
+
+    setUploadingPhotos(true);
+    setError(null);
+    try {
+      const selected = files.slice(0, remaining);
+      const compressed = await Promise.all(selected.map(compressBuybackPhoto));
+      setPhotos((prev) => [...prev, ...compressed]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not process selected photo");
+    } finally {
+      setUploadingPhotos(false);
+      e.target.value = "";
+    }
+  };
+
+  const removePhoto = (index: number) => {
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleSubmitBuyback = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -145,6 +209,7 @@ export function FundsClient({
           condition: i.condition,
           quantity: i.quantity,
         })),
+        photos,
       });
 
       if (res.error) {
@@ -154,6 +219,7 @@ export function FundsClient({
         setShowSellModal(false);
         setExpectedValuePounds("");
         setNotes("");
+        setPhotos([]);
         setItems([
           { category: "Laptops", makeModel: "", specs: "", condition: "GOOD", quantity: 1 },
         ]);
@@ -396,6 +462,28 @@ export function FundsClient({
                       {req.details && (
                         <p className="mt-0.5 text-xs text-slate-500 line-clamp-2">{req.details}</p>
                       )}
+                      {req.photos.length > 0 && (
+                        <div className="mt-2 flex items-center gap-1.5">
+                          {req.photos.slice(0, 4).map((photo, idx) => (
+                            <div
+                              key={idx}
+                              className="h-10 w-10 overflow-hidden rounded-md border border-slate-200 bg-slate-100"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={photo}
+                                alt={`Equipment ${idx + 1}`}
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+                          ))}
+                          {req.photos.length > 4 && (
+                            <span className="text-[11px] font-medium text-slate-500">
+                              +{req.photos.length - 4} more
+                            </span>
+                          )}
+                        </div>
+                      )}
                       <p className="mt-1 text-[11px] text-slate-400">
                         {req.siteName} • {new Date(req.createdAt).toLocaleDateString("en-GB")}
                       </p>
@@ -609,6 +697,64 @@ export function FundsClient({
                 </div>
               </div>
 
+              {/* Equipment Photos Upload */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="flex items-center gap-1.5 text-xs font-semibold uppercase text-slate-600">
+                    <Camera className="h-3.5 w-3.5 text-teal-600" />
+                    Equipment Photos ({photos.length}/{MAX_BUYBACK_PHOTOS})
+                  </label>
+                  {photos.length < MAX_BUYBACK_PHOTOS && (
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-700 hover:bg-teal-100">
+                      {uploadingPhotos ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Camera className="h-3.5 w-3.5" />
+                      )}
+                      Upload Photos
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handlePhotoUpload}
+                        disabled={uploadingPhotos}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+
+                {photos.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-xs text-slate-500">
+                    Optional — attach up to {MAX_BUYBACK_PHOTOS} photos of the devices, cosmetic condition, spec stickers, or pallet/cage layout for a faster, more accurate buyback offer.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                    {photos.map((photo, idx) => (
+                      <div
+                        key={idx}
+                        className="relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photo}
+                          alt={`Equipment preview ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removePhoto(idx)}
+                          className="absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white hover:bg-red-600"
+                          aria-label={`Remove photo ${idx + 1}`}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
@@ -619,7 +765,7 @@ export function FundsClient({
                 </button>
                 <button
                   type="submit"
-                  disabled={isPending}
+                  disabled={isPending || uploadingPhotos}
                   className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
                 >
                   {isPending ? (

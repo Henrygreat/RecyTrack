@@ -341,33 +341,46 @@ export default async function CollectionDetail({ params }: PageProps) {
             </Card>
           )}
 
-          {/* Proof of Collection */}
+          {/* Proof of Collection / Equipment Valuation Photos */}
           {(collection.signatureData || collection.signatureName || collection.proofPhotos.length > 0) && (
             <Card>
               <CardHeader>
                 <CardTitle style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                  <PenTool className="w-4 h-4 text-teal-600" />
-                  Proof of Collection
+                  {collection.signatureData || collection.signatureName ? (
+                    <>
+                      <PenTool className="w-4 h-4 text-teal-600" />
+                      Proof of Collection
+                    </>
+                  ) : (
+                    <>
+                      <Camera className="w-4 h-4 text-teal-600" />
+                      {collection.equipmentCategories.includes("Buyback / Sell Equipment")
+                        ? "Equipment Valuation Photos"
+                        : "Collection Photos"}
+                    </>
+                  )}
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-slate-50 p-3">
-                    <div>
-                      <div className="text-xs text-slate-500">Signed By</div>
-                      <div className="font-medium text-slate-900">
-                        {collection.signatureName || "—"}
-                      </div>
-                    </div>
-                    {collection.collectedAt && (
-                      <div className="text-right">
-                        <div className="text-xs text-slate-500">Collected At</div>
-                        <div className="text-sm text-slate-700">
-                          {collection.collectedAt.toLocaleString("en-GB")}
+                  {(collection.signatureName || collection.signatureData) && (
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-slate-50 p-3">
+                      <div>
+                        <div className="text-xs text-slate-500">Signed By</div>
+                        <div className="font-medium text-slate-900">
+                          {collection.signatureName || "—"}
                         </div>
                       </div>
-                    )}
-                  </div>
+                      {collection.collectedAt && (
+                        <div className="text-right">
+                          <div className="text-xs text-slate-500">Collected At</div>
+                          <div className="text-sm text-slate-700">
+                            {collection.collectedAt.toLocaleString("en-GB")}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {collection.signatureData && (
                     <div>
@@ -387,7 +400,10 @@ export default async function CollectionDetail({ params }: PageProps) {
                     <div>
                       <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-2">
                         <Camera className="h-3.5 w-3.5" />
-                        Collection Photos ({collection.proofPhotos.length})
+                        {collection.equipmentCategories.includes("Buyback / Sell Equipment") &&
+                        !collection.signatureData
+                          ? `Submitted Equipment Photos (${collection.proofPhotos.length})`
+                          : `Collection Photos (${collection.proofPhotos.length})`}
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                         {collection.proofPhotos.map((photo, idx) => (
