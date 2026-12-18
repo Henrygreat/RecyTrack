@@ -25,6 +25,8 @@ import {
   Receipt,
   CreditCard,
   PiggyBank,
+  Box,
+  PackageCheck,
 } from "lucide-react";
 
 interface PortalSidebarProps {
@@ -60,6 +62,8 @@ const navGroups: NavGroup[] = [
     title: "Logistics",
     items: [
       { href: "/portal/book", label: "Book a Collection", icon: ClipboardList },
+      { href: "/portal/delivery", label: "Request a Delivery", icon: Box },
+      { href: "/portal/dispatch", label: "Request a Dispatch", icon: PackageCheck },
       { href: "/portal/collections", label: "My Collections", icon: Truck },
       { href: "/portal/calendar", label: "Route Calendar", icon: Calendar },
     ],
@@ -102,13 +106,19 @@ const navGroups: NavGroup[] = [
 // Routes that are fully implemented
 const implementedRoutes = new Set([
   "/portal/dashboard",
+  "/portal/notifications",
+  "/portal/book",
+  "/portal/delivery",
+  "/portal/dispatch",
   "/portal/collections",
+  "/portal/calendar",
   "/portal/assets",
   "/portal/certificates",
+  "/portal/documents",
+  "/portal/reports",
   "/portal/sites",
   "/portal/users",
-  "/portal/reports",
-  "/portal/book",
+  "/portal/help",
 ]);
 
 export function PortalSidebar({

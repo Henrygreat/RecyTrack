@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { PortalSidebar } from "./portal-sidebar";
 import { PortalHeader } from "./portal-header";
 import { PortalMobileNav } from "./portal-mobile-nav";
+import { SupportChatWidget } from "./support-chat-widget";
 
 interface PortalShellProps {
   children: React.ReactNode;
@@ -118,6 +119,9 @@ export function PortalShell({
           <div className="max-w-7xl mx-auto">{children}</div>
         </main>
       </div>
+
+      {/* Floating Support Chat Widget */}
+      <SupportChatWidget />
     </div>
   );
 }

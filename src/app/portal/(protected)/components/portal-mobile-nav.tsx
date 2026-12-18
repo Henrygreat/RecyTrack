@@ -16,6 +16,10 @@ import {
   HelpCircle,
   Recycle,
   X,
+  Box,
+  PackageCheck,
+  Calendar,
+  FileCheck,
 } from "lucide-react";
 
 interface PortalMobileNavProps {
@@ -50,7 +54,10 @@ const navGroups: NavGroup[] = [
     title: "Logistics",
     items: [
       { href: "/portal/book", label: "Book a Collection", icon: ClipboardList },
+      { href: "/portal/delivery", label: "Request a Delivery", icon: Box },
+      { href: "/portal/dispatch", label: "Request a Dispatch", icon: PackageCheck },
       { href: "/portal/collections", label: "My Collections", icon: Truck },
+      { href: "/portal/calendar", label: "Route Calendar", icon: Calendar },
     ],
   },
   {
@@ -63,6 +70,7 @@ const navGroups: NavGroup[] = [
     title: "Compliance",
     items: [
       { href: "/portal/certificates", label: "Certificates", icon: Award },
+      { href: "/portal/documents", label: "Documents", icon: FileCheck },
       { href: "/portal/reports", label: "Reports", icon: FileText },
     ],
   },
@@ -80,13 +88,19 @@ const navGroups: NavGroup[] = [
 // Routes that are fully implemented
 const implementedRoutes = new Set([
   "/portal/dashboard",
+  "/portal/notifications",
+  "/portal/book",
+  "/portal/delivery",
+  "/portal/dispatch",
   "/portal/collections",
+  "/portal/calendar",
   "/portal/assets",
   "/portal/certificates",
+  "/portal/documents",
+  "/portal/reports",
   "/portal/sites",
   "/portal/users",
-  "/portal/reports",
-  "/portal/book",
+  "/portal/help",
 ]);
 
 export function PortalMobileNav({

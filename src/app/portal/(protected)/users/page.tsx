@@ -1,29 +1,32 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition } from "react";
 import {
   Users,
   Shield,
   UserPlus,
   Loader2,
   Mail,
-  Clock,
   XCircle,
   Building,
   RefreshCw,
   AlertTriangle,
+  CheckCircle,
+  X,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   getPortalUsers,
+  getCustomerSites,
   revokePortalUserAccess,
   cancelPortalInvitation,
 } from "../actions";
+import { invitePortalDelegate } from "../portal-features-actions";
 import type { CustomerRole } from "@prisma/client";
 
 const roleLabels: Record<CustomerRole, string> = {
   CUSTOMER_ADMIN: "Administrator",
-  CUSTOMER_USER: "User",
+  CUSTOMER_USER: "Site Delegate",
 };
 
 const roleColors: Record<CustomerRole, string> = {
@@ -49,22 +52,50 @@ type InvitationData = {
   expiresAt: Date;
 };
 
+type SiteOption = {
+  id: string;
+  name: string;
+  postcode: string;
+};
+
 export default function PortalUsersPage() {
   const [users, setUsers] = useState<UserData[]>([]);
   const [invitations, setInvitations] = useState<InvitationData[]>([]);
+  const [sites, setSites] = useState<SiteOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
+  // Invite delegate modal state
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<CustomerRole>("CUSTOMER_USER");
+  const [inviteSiteId, setInviteSiteId] = useState("");
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [inviteNotice, setInviteNotice] = useState<string | null>(null);
+  const [isInviting, startInviteTransition] = useTransition();
+
   const loadUsers = async () => {
     setLoading(true);
     setError(null);
-    const result = await getPortalUsers();
+    const [result, sitesResult] = await Promise.all([
+      getPortalUsers(),
+      getCustomerSites(),
+    ]);
     if (result.success) {
       setUsers(result.users as UserData[]);
       setInvitations(result.invitations as InvitationData[]);
     } else {
       setError(result.error || "Failed to load users");
+    }
+    if (sitesResult.success && Array.isArray(sitesResult.sites)) {
+      setSites(
+        sitesResult.sites.map((s) => ({
+          id: s.id,
+          name: s.name,
+          postcode: s.postcode,
+        }))
+      );
     }
     setLoading(false);
   };
@@ -72,6 +103,35 @@ export default function PortalUsersPage() {
   useEffect(() => {
     loadUsers();
   }, []);
+
+  const handleInviteSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setInviteError(null);
+    setInviteNotice(null);
+
+    startInviteTransition(async () => {
+      const res = await invitePortalDelegate({
+        email: inviteEmail,
+        role: inviteRole,
+        siteId: inviteSiteId || undefined,
+      });
+
+      if (res.error) {
+        setInviteError(res.error);
+      } else {
+        setInviteNotice(
+          res.emailSent
+            ? `Invitation sent to ${inviteEmail}.`
+            : `Invitation created for ${inviteEmail} (email delivery is not configured in this environment).`
+        );
+        setInviteEmail("");
+        setInviteSiteId("");
+        setInviteRole("CUSTOMER_USER");
+        setShowInviteModal(false);
+        await loadUsers();
+      }
+    });
+  };
 
   const handleRevokeAccess = async (accessId: string) => {
     if (!confirm("Are you sure you want to revoke this user's access?")) return;
@@ -111,8 +171,8 @@ export default function PortalUsersPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
-          <p className="text-slate-500 mt-1">Manage portal access for your team</p>
+          <h1 className="text-2xl font-bold text-slate-900">Delegates &amp; Team Access</h1>
+          <p className="text-slate-500 mt-1">Manage portal access and site delegates for your team</p>
         </div>
         <Card>
           <CardContent className="py-12 text-center">
@@ -121,7 +181,7 @@ export default function PortalUsersPage() {
               Access Restricted
             </h3>
             <p className="mt-2 text-sm text-slate-500">
-              Only Customer Administrators can manage users. Contact your administrator
+              Only Customer Administrators can appoint delegates or manage users. Contact your administrator
               if you need to add or remove team members.
             </p>
           </CardContent>
@@ -134,7 +194,7 @@ export default function PortalUsersPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Delegates &amp; Team Access</h1>
           <p className="text-slate-500 mt-1">Manage portal access for your team</p>
         </div>
         <Card>
@@ -158,42 +218,49 @@ export default function PortalUsersPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
-          <p className="text-slate-500 mt-1">Manage portal access for your team</p>
+          <h1 className="text-2xl font-bold text-slate-900">Delegates &amp; Team Access</h1>
+          <p className="text-slate-500 mt-1">
+            Appoint site delegates and manage portal permissions for your colleagues
+          </p>
         </div>
-        <button
-          onClick={loadUsers}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setInviteError(null);
+              setShowInviteModal(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+          >
+            <UserPlus className="h-4 w-4" />
+            Appoint Delegate
+          </button>
+          <button
+            type="button"
+            onClick={loadUsers}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
       </div>
 
-      {/* Info Banner */}
-      <Card className="bg-blue-50 border-blue-200">
-        <CardContent className="p-4">
-          <div className="flex items-start gap-3">
-            <Shield className="h-5 w-5 text-blue-600 mt-0.5" />
-            <div>
-              <p className="font-medium text-blue-900">Administrator Access</p>
-              <p className="text-sm text-blue-700 mt-1">
-                As a Customer Administrator, you can manage access for your team.
-                Contact your service provider to invite new users to your organization.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      {inviteNotice && (
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <CheckCircle className="h-4 w-4 text-emerald-600 flex-shrink-0" />
+          <span>{inviteNotice}</span>
+        </div>
+      )}
 
       {/* Active Users */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Users className="h-5 w-5" />
-            Active Users ({users.length})
+            Active Team Members ({users.length})
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -221,19 +288,19 @@ export default function PortalUsersPage() {
                         {user.name || "No name"}
                       </p>
                       <p className="text-sm text-slate-500">{user.email}</p>
-                      {user.sites.length > 0 && (
-                        <div className="flex items-center gap-1 mt-1">
-                          <Building className="h-3 w-3 text-slate-400" />
-                          <p className="text-xs text-slate-500">
-                            {user.sites.map((s) => s.name).join(", ")}
-                          </p>
-                        </div>
-                      )}
+                      <div className="flex items-center gap-1 mt-1">
+                        <Building className="h-3 w-3 text-slate-400" />
+                        <p className="text-xs text-slate-500">
+                          {user.sites.length > 0
+                            ? user.sites.map((s) => s.name).join(", ")
+                            : "All registered sites"}
+                        </p>
+                      </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
                     <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${roleColors[user.role]}`}
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${roleColors[user.role]}`}
                     >
                       {roleLabels[user.role]}
                     </span>
@@ -313,7 +380,7 @@ export default function PortalUsersPage() {
                     </div>
                     <div className="flex items-center gap-3">
                       <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${roleColors[invitation.role]}`}
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${roleColors[invitation.role]}`}
                       >
                         {roleLabels[invitation.role]}
                       </span>
@@ -338,6 +405,105 @@ export default function PortalUsersPage() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* Appoint Delegate Modal */}
+      {showInviteModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">Appoint Site Delegate</h2>
+                <p className="text-xs text-slate-500">
+                  Invite a colleague to book collections and view compliance records.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowInviteModal(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleInviteSubmit} className="space-y-4 p-6">
+              {inviteError && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  {inviteError}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">
+                  Colleague Email *
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  placeholder="colleague@company.co.uk"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">
+                  Role
+                </label>
+                <select
+                  value={inviteRole}
+                  onChange={(e) => setInviteRole(e.target.value as CustomerRole)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                >
+                  <option value="CUSTOMER_USER">Site Delegate (Book collections &amp; view documents)</option>
+                  <option value="CUSTOMER_ADMIN">Administrator (Full site &amp; user management)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">
+                  Site Access Scope
+                </label>
+                <select
+                  value={inviteSiteId}
+                  onChange={(e) => setInviteSiteId(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                >
+                  <option value="">All Sites</option>
+                  {sites.map((site) => (
+                    <option key={site.id} value={site.id}>
+                      {site.name} ({site.postcode})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowInviteModal(false)}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isInviting}
+                  className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+                >
+                  {isInviting && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Send Invitation
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );
