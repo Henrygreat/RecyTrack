@@ -270,12 +270,15 @@ export default function CertificateDetailPage() {
           )}
           {certificate.status === "ISSUED" && (
             <>
-              <button
+              <a
+                href={`/api/certificates/${certificate.id}/download`}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700"
               >
                 <Download className="h-4 w-4" />
                 Download PDF
-              </button>
+              </a>
               <button
                 onClick={() => setShowRevoke(true)}
                 className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
@@ -284,6 +287,17 @@ export default function CertificateDetailPage() {
                 Revoke
               </button>
             </>
+          )}
+          {(certificate.status === "PENDING_APPROVAL" || certificate.status === "REVOKED" || certificate.status === "SUPERSEDED") && (
+            <a
+              href={`/api/certificates/${certificate.id}/download?inline=1`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <Download className="h-4 w-4" />
+              Preview PDF
+            </a>
           )}
         </div>
       </div>

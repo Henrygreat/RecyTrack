@@ -15,6 +15,8 @@ import {
   FileText,
   CheckCircle,
   XCircle,
+  PenTool,
+  Camera,
 } from "lucide-react";
 import { requireMember, MANAGEMENT_ROLES } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
@@ -22,6 +24,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { CollectionStatusBadge, PriorityBadge } from "@/components/ui/badge";
 import { STATUS_LABELS, COLLECTION_TYPE_LABELS, getAvailableTransitions } from "@/lib/collections";
 import { CollectionActions } from "../components/collection-actions";
+import { CollectionCommercialPanel } from "../components/collection-commercial-panel";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -43,6 +46,17 @@ export default async function CollectionDetail({ params }: PageProps) {
       },
       assets: {
         orderBy: { createdAt: "desc" },
+        include: {
+          revenues: {
+            select: { netAmount: true },
+          },
+        },
+      },
+      charges: {
+        orderBy: { createdAt: "asc" },
+      },
+      costs: {
+        orderBy: { incurredAt: "desc" },
       },
     },
   });
@@ -326,6 +340,111 @@ export default async function CollectionDetail({ params }: PageProps) {
               </CardContent>
             </Card>
           )}
+
+          {/* Proof of Collection */}
+          {(collection.signatureData || collection.signatureName || collection.proofPhotos.length > 0) && (
+            <Card>
+              <CardHeader>
+                <CardTitle style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <PenTool className="w-4 h-4 text-teal-600" />
+                  Proof of Collection
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-slate-50 p-3">
+                    <div>
+                      <div className="text-xs text-slate-500">Signed By</div>
+                      <div className="font-medium text-slate-900">
+                        {collection.signatureName || "—"}
+                      </div>
+                    </div>
+                    {collection.collectedAt && (
+                      <div className="text-right">
+                        <div className="text-xs text-slate-500">Collected At</div>
+                        <div className="text-sm text-slate-700">
+                          {collection.collectedAt.toLocaleString("en-GB")}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {collection.signatureData && (
+                    <div>
+                      <div className="text-xs text-slate-500 mb-1.5">Customer Signature</div>
+                      <div className="inline-block rounded-lg border border-slate-200 bg-white p-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={collection.signatureData}
+                          alt={`Signature of ${collection.signatureName || "site contact"}`}
+                          className="max-h-28 w-auto"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {collection.proofPhotos.length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-2">
+                        <Camera className="h-3.5 w-3.5" />
+                        Collection Photos ({collection.proofPhotos.length})
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {collection.proofPhotos.map((photo, idx) => (
+                          <div
+                            key={idx}
+                            className="aspect-video overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={photo}
+                              alt={`Collection photo ${idx + 1}`}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Commercial & Profitability */}
+          <CollectionCommercialPanel
+            collectionId={collection.id}
+            isFreeCollection={collection.isFreeCollection}
+            chargeableStatus={collection.chargeableStatus}
+            rebateAmount={collection.rebateAmount || 0}
+            assetRevenueTotal={collection.assets.reduce(
+              (sum, asset) =>
+                sum + asset.revenues.reduce((rSum, rev) => rSum + rev.netAmount, 0),
+              0
+            )}
+            charges={collection.charges.map((c) => ({
+              id: c.id,
+              serviceType: c.serviceType,
+              description: c.description,
+              quantity: c.quantity,
+              unit: c.unit,
+              unitPrice: c.unitPrice,
+              lineTotal: c.lineTotal,
+              taxRate: Number(c.taxRate),
+              taxAmount: c.taxAmount,
+              isWaived: c.isWaived,
+              waiveReason: c.waiveReason,
+            }))}
+            costs={collection.costs.map((cost) => ({
+              id: cost.id,
+              costCategory: cost.costCategory,
+              description: cost.description,
+              amount: cost.amount,
+              sourceType: cost.sourceType,
+              recordedByName: cost.recordedByName,
+            }))}
+            canManage={canManage}
+          />
 
           {/* Status History */}
           {collection.statusHistory.length > 0 && (

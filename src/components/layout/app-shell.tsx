@@ -3,10 +3,13 @@
 import { useState } from "react";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
+import type { UserOrganizationSummary } from "@/lib/access";
 
 interface AppShellProps {
   children: React.ReactNode;
+  organizationId: string;
   organizationName: string;
+  organizations?: UserOrganizationSummary[];
   userName: string | null;
   userEmail: string;
   userRole: string;
@@ -15,7 +18,9 @@ interface AppShellProps {
 
 export function AppShell({
   children,
+  organizationId,
   organizationName,
+  organizations = [],
   userName,
   userEmail,
   userRole,
@@ -37,7 +42,9 @@ export function AppShell({
       {/* Sidebar - hidden on mobile unless open */}
       <div className={`lg:block ${mobileOpen ? "block" : "hidden"}`}>
         <Sidebar
+          organizationId={organizationId}
           organizationName={organizationName}
+          organizations={organizations}
           collapsed={collapsed}
           onToggle={() => setCollapsed(!collapsed)}
           onSignOut={onSignOut}

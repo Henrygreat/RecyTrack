@@ -58,6 +58,29 @@ const assignDriverSchema = z.object({
   scheduledDate: z.string().optional(),
 });
 
+const IMAGE_DATA_URL_REGEX = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+const submitProofSchema = z.object({
+  collectionId: z.string().min(1),
+  signatureName: z.string().trim().min(1, "Signer name is required").max(120),
+  signatureData: z
+    .string()
+    .regex(IMAGE_DATA_URL_REGEX, "Invalid signature image format")
+    .max(500_000, "Signature image is too large"),
+  proofPhotos: z
+    .array(
+      z
+        .string()
+        .regex(IMAGE_DATA_URL_REGEX, "Invalid photo format")
+        .max(1_200_000, "Photo exceeds 1.2MB limit")
+    )
+    .max(6, "Maximum 6 proof photos allowed")
+    .default([]),
+  actualItemCount: z.coerce.number().int().min(0).optional(),
+  notes: z.string().max(1000).optional(),
+  markCollected: z.boolean().default(true),
+});
+
 export type CollectionActionState = {
   error?: string;
   success?: boolean;
@@ -657,4 +680,133 @@ function getEmailTypeForStatus(
     COMPLETED: "collection_completed",
   };
   return mapping[status] ?? null;
+}
+
+/**
+ * Submit driver proof of collection (canvas signature + photos) and optionally mark COLLECTED
+ */
+export async function submitCollectionProof(input: {
+  collectionId: string;
+  signatureName: string;
+  signatureData: string;
+  proofPhotos: string[];
+  actualItemCount?: number;
+  notes?: string;
+  markCollected?: boolean;
+}): Promise<CollectionActionState> {
+  try {
+    const { organizationId, userId, membership } = await requireMember();
+
+    const parsed = submitProofSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        error: parsed.error.issues[0]?.message || "Invalid proof of collection data",
+      };
+    }
+
+    const data = parsed.data;
+
+    const [collection, user] = await Promise.all([
+      prisma.collection.findFirst({
+        where: { id: data.collectionId, organizationId },
+        select: {
+          id: true,
+          reference: true,
+          status: true,
+          driverId: true,
+          driverName: true,
+          collectedAt: true,
+        },
+      }),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { name: true, email: true },
+      }),
+    ]);
+
+    if (!collection) {
+      return { error: "Collection not found" };
+    }
+
+    const isManager = MANAGEMENT_ROLES.includes(membership.role);
+    const isAssignedDriver =
+      collection.driverId === userId ||
+      (membership.role === "DRIVER" &&
+        Boolean(user?.name) &&
+        collection.driverName === user?.name);
+
+    if (!isManager && !isAssignedDriver) {
+      return { error: "You are not authorized to record proof for this collection" };
+    }
+
+    if (!["IN_TRANSIT", "COLLECTED", "ASSIGNED"].includes(collection.status)) {
+      return {
+        error: `Proof of collection cannot be captured while status is ${collection.status}`,
+      };
+    }
+
+    const shouldTransitionToCollected =
+      data.markCollected &&
+      collection.status === "IN_TRANSIT" &&
+      isValidTransition(collection.status, "COLLECTED");
+
+    await prisma.$transaction(async (tx) => {
+      await tx.collection.update({
+        where: { id: collection.id },
+        data: {
+          signatureName: data.signatureName,
+          signatureData: data.signatureData,
+          proofPhotos: data.proofPhotos,
+          ...(data.actualItemCount !== undefined
+            ? { actualItemCount: data.actualItemCount }
+            : {}),
+          ...(shouldTransitionToCollected
+            ? {
+                status: "COLLECTED",
+                collectedAt: collection.collectedAt ?? new Date(),
+              }
+            : {}),
+        },
+      });
+
+      if (shouldTransitionToCollected) {
+        await recordStatusChange(tx, {
+          collectionId: collection.id,
+          organizationId,
+          fromStatus: collection.status,
+          toStatus: "COLLECTED",
+          changedByUserId: userId,
+          changedByName: user?.name || user?.email,
+          reason: `Collected — signed by ${data.signatureName}`,
+          notes: data.notes,
+        });
+      }
+
+      await tx.auditLog.create({
+        data: {
+          organizationId,
+          actorUserId: userId,
+          action: "COLLECTION_PROOF_RECORDED",
+          entityType: "Collection",
+          entityId: collection.id,
+          details: {
+            reference: collection.reference,
+            signatureName: data.signatureName,
+            photoCount: data.proofPhotos.length,
+            actualItemCount: data.actualItemCount,
+            transitionedToCollected: shouldTransitionToCollected,
+          },
+        },
+      });
+    });
+
+    revalidatePath("/dashboard/driver");
+    revalidatePath("/dashboard/collections");
+    revalidatePath(`/dashboard/collections/${collection.id}`);
+
+    return { success: true, collectionId: collection.id };
+  } catch (error) {
+    console.error("Submit collection proof error:", error);
+    return { error: "Failed to save proof of collection. Please try again." };
+  }
 }

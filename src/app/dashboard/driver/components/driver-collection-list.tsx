@@ -8,16 +8,18 @@ import {
   User,
   Package,
   Truck,
-  CheckCircle,
   AlertTriangle,
   ChevronDown,
   ChevronUp,
   Navigation,
   Loader2,
+  PenTool,
+  Camera,
 } from "lucide-react";
 import { changeCollectionStatus } from "@/app/dashboard/collections/actions";
 import { CollectionStatusBadge } from "@/components/ui/badge";
-import type { CollectionStatus, CollectionZone, Site, Customer, RouteDate } from "@prisma/client";
+import { ProofOfCollectionModal } from "./proof-of-collection-modal";
+import type { CollectionStatus, CollectionZone, RouteDate } from "@prisma/client";
 
 interface CollectionWithRelations {
   id: string;
@@ -28,6 +30,10 @@ interface CollectionWithRelations {
   contactName: string | null;
   contactPhone: string | null;
   itemEstimate: number;
+  actualItemCount?: number | null;
+  signatureName?: string | null;
+  signatureData?: string | null;
+  proofPhotos?: string[];
   equipmentCategories: string[];
   specialHandling: string | null;
   customerInstructions: string | null;
@@ -62,6 +68,7 @@ function DriverCollectionCard({
   const [isPending, startTransition] = useTransition();
   const [expanded, setExpanded] = useState(false);
   const [showException, setShowException] = useState(false);
+  const [showProofModal, setShowProofModal] = useState(false);
   const [exceptionReason, setExceptionReason] = useState("");
 
   const handleStatusChange = (newStatus: CollectionStatus) => {
@@ -418,7 +425,7 @@ function DriverCollectionCard({
 
         {canMarkCollected && (
           <button
-            onClick={() => handleStatusChange("COLLECTED")}
+            onClick={() => setShowProofModal(true)}
             disabled={isPending}
             style={{
               flex: 1,
@@ -440,10 +447,36 @@ function DriverCollectionCard({
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
               <>
-                <CheckCircle className="w-5 h-5" />
-                Mark Collected
+                <PenTool className="w-5 h-5" />
+                Collect &amp; Capture Proof
               </>
             )}
+          </button>
+        )}
+
+        {collection.status === "COLLECTED" && (
+          <button
+            onClick={() => setShowProofModal(true)}
+            disabled={isPending}
+            style={{
+              flex: 1,
+              padding: "0.75rem",
+              backgroundColor: collection.signatureData ? "#f0fdfa" : "#fffbeb",
+              color: collection.signatureData ? "#0f766e" : "#b45309",
+              border: `1px solid ${collection.signatureData ? "#99f6e4" : "#fde68a"}`,
+              borderRadius: "0.5rem",
+              cursor: "pointer",
+              fontWeight: "600",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "0.5rem",
+            }}
+          >
+            <Camera className="w-4 h-4" />
+            {collection.signatureData
+              ? `Proof Saved (${collection.proofPhotos?.length || 0} photos)`
+              : "Add Signature & Photos"}
           </button>
         )}
 
@@ -525,6 +558,25 @@ function DriverCollectionCard({
             </button>
           </div>
         </div>
+      )}
+      {showProofModal && (
+        <ProofOfCollectionModal
+          collectionId={collection.id}
+          reference={collection.reference}
+          customerName={collection.customer.name}
+          defaultContactName={collection.contactName}
+          defaultItemEstimate={collection.itemEstimate}
+          existingSignatureName={collection.signatureName}
+          existingSignatureData={collection.signatureData}
+          existingPhotos={collection.proofPhotos || []}
+          existingActualCount={collection.actualItemCount}
+          markCollectedOnSubmit={collection.status === "IN_TRANSIT"}
+          onClose={() => setShowProofModal(false)}
+          onSuccess={() => {
+            setShowProofModal(false);
+            router.refresh();
+          }}
+        />
       )}
     </div>
   );

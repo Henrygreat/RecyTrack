@@ -1,7 +1,8 @@
 "use client";
 
+import { useState, useTransition } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Users,
@@ -14,6 +15,7 @@ import {
   Settings,
   UserCog,
   ChevronLeft,
+  ChevronDown,
   LogOut,
   Box,
   ClipboardCheck,
@@ -23,7 +25,14 @@ import {
   Award,
   AlertTriangle,
   UserPlus,
+  Receipt,
+  PiggyBank,
+  Check,
+  Building2,
+  Loader2,
 } from "lucide-react";
+import type { UserOrganizationSummary } from "@/lib/access";
+import { switchActiveOrganization } from "@/app/dashboard/org-actions";
 
 interface NavItem {
   label: string;
@@ -72,6 +81,8 @@ const navigation: NavGroup[] = [
   {
     label: "Business",
     items: [
+      { label: "Quotes", href: "/dashboard/quotes", icon: Receipt },
+      { label: "Rebates", href: "/dashboard/rebates", icon: PiggyBank },
       { label: "Documents", href: "/dashboard/documents", icon: FileText },
       { label: "Reports", href: "/dashboard/reports", icon: BarChart3 },
     ],
@@ -87,14 +98,45 @@ const navigation: NavGroup[] = [
 ];
 
 interface SidebarProps {
+  organizationId: string;
   organizationName: string;
+  organizations?: UserOrganizationSummary[];
   collapsed?: boolean;
   onToggle?: () => void;
   onSignOut: () => void;
 }
 
-export function Sidebar({ organizationName, collapsed = false, onToggle, onSignOut }: SidebarProps) {
+export function Sidebar({
+  organizationId,
+  organizationName,
+  organizations = [],
+  collapsed = false,
+  onToggle,
+  onSignOut,
+}: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [orgMenuOpen, setOrgMenuOpen] = useState(false);
+  const [isSwitching, startTransition] = useTransition();
+
+  const hasMultipleOrgs = organizations.length > 1;
+
+  const handleOrgSwitch = (targetOrgId: string) => {
+    setOrgMenuOpen(false);
+    if (targetOrgId === organizationId) return;
+
+    startTransition(async () => {
+      const result = await switchActiveOrganization(targetOrgId);
+      if (result.success) {
+        // Navigate back to /dashboard if currently on a record detail route so we don't 404
+        const segments = pathname.split("/").filter(Boolean);
+        if (segments.length > 2) {
+          router.push("/dashboard");
+        }
+        router.refresh();
+      }
+    });
+  };
 
   return (
     <aside
@@ -128,11 +170,74 @@ export function Sidebar({ organizationName, collapsed = false, onToggle, onSignO
           )}
         </div>
 
-        {/* Organization name */}
+        {/* Organization Switcher */}
         {!collapsed && (
-          <div className="px-4 py-3 border-b border-slate-800">
-            <p className="text-xs text-slate-500 uppercase tracking-wider">Organization</p>
-            <p className="text-sm font-medium text-slate-300 truncate">{organizationName}</p>
+          <div className="relative px-3 py-3 border-b border-slate-800">
+            <p className="px-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
+              Organization
+            </p>
+            {hasMultipleOrgs ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setOrgMenuOpen((prev) => !prev)}
+                  disabled={isSwitching}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg bg-slate-800/80 px-2.5 py-2 text-left text-sm font-medium text-slate-200 hover:bg-slate-800 transition-colors"
+                  aria-expanded={orgMenuOpen}
+                  aria-haspopup="listbox"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    {isSwitching ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-teal-400 flex-shrink-0" />
+                    ) : (
+                      <Building2 className="h-4 w-4 text-teal-400 flex-shrink-0" />
+                    )}
+                    <span className="truncate">{organizationName}</span>
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-slate-400 flex-shrink-0 transition-transform ${
+                      orgMenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {orgMenuOpen && (
+                  <div
+                    role="listbox"
+                    className="absolute left-3 right-3 top-full z-50 mt-1 rounded-lg border border-slate-700 bg-slate-800 py-1 shadow-xl"
+                  >
+                    {organizations.map((org) => {
+                      const isCurrent = org.organizationId === organizationId;
+                      return (
+                        <button
+                          key={org.organizationId}
+                          type="button"
+                          role="option"
+                          aria-selected={isCurrent}
+                          onClick={() => handleOrgSwitch(org.organizationId)}
+                          className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors ${
+                            isCurrent
+                              ? "bg-teal-500/15 text-teal-300"
+                              : "text-slate-300 hover:bg-slate-700/70 hover:text-white"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate font-medium">{org.organizationName}</div>
+                            <div className="text-[11px] text-slate-400">{org.role}</div>
+                          </div>
+                          {isCurrent && <Check className="h-4 w-4 text-teal-400 flex-shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="flex items-center gap-2 px-1 py-0.5">
+                <Building2 className="h-4 w-4 text-teal-400 flex-shrink-0" />
+                <p className="text-sm font-medium text-slate-300 truncate">{organizationName}</p>
+              </div>
+            )}
           </div>
         )}
 
@@ -147,7 +252,9 @@ export function Sidebar({ organizationName, collapsed = false, onToggle, onSignO
               )}
               <ul className="space-y-1">
                 {group.items.map((item) => {
-                  const isActive = pathname === item.href;
+                  const isActive =
+                    pathname === item.href ||
+                    (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
                   const Icon = item.icon;
 
                   return (

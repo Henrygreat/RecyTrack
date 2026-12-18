@@ -113,7 +113,7 @@ export default function PortalCertificateDetailPage({
 
   const statusStyle = statusColors[certificate.status] || statusColors.ISSUED;
   const verificationUrl = certificate.verificationToken
-    ? `${typeof window !== "undefined" ? window.location.origin : ""}/verify/${certificate.verificationToken}`
+    ? `${typeof window !== "undefined" ? window.location.origin : ""}/verify/certificate/${certificate.verificationToken}`
     : null;
 
   return (
