@@ -19,8 +19,9 @@ import {
   deleteCollectionCharge,
   addCollectionCost,
   deleteCollectionCost,
+  recordAssetResaleRevenue,
 } from "../commercial-actions";
-import type { CostCategory, ServiceType } from "@prisma/client";
+import type { CostCategory, RevenueCategory, ServiceType } from "@prisma/client";
 
 interface ChargeItem {
   id: string;
@@ -45,6 +46,12 @@ interface CostItem {
   recordedByName: string | null;
 }
 
+interface CollectionAssetOption {
+  id: string;
+  assetTag: string;
+  label: string;
+}
+
 interface CollectionCommercialPanelProps {
   collectionId: string;
   isFreeCollection: boolean;
@@ -53,6 +60,7 @@ interface CollectionCommercialPanelProps {
   assetRevenueTotal: number;
   charges: ChargeItem[];
   costs: CostItem[];
+  assets?: CollectionAssetOption[];
   canManage: boolean;
 }
 
@@ -97,12 +105,14 @@ export function CollectionCommercialPanel({
   assetRevenueTotal,
   charges,
   costs,
+  assets = [],
   canManage,
 }: CollectionCommercialPanelProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [showAddCharge, setShowAddCharge] = useState(false);
   const [showAddCost, setShowAddCost] = useState(false);
+  const [showAddRevenue, setShowAddRevenue] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Add charge state
@@ -116,6 +126,14 @@ export function CollectionCommercialPanel({
   const [costCategory, setCostCategory] = useState<CostCategory>("COST_TRANSPORT_FUEL");
   const [costDesc, setCostDesc] = useState("");
   const [costAmount, setCostAmount] = useState("");
+
+  // Add asset resale revenue state
+  const [revAssetId, setRevAssetId] = useState(assets[0]?.id || "");
+  const [revCategory, setRevCategory] = useState<RevenueCategory>("REVENUE_RESALE");
+  const [revDesc, setRevDesc] = useState("Refurbished resale");
+  const [revGross, setRevGross] = useState("");
+  const [revRebatePct, setRevRebatePct] = useState("20");
+  const [revRebateApplicable, setRevRebateApplicable] = useState(true);
 
   const activeCharges = charges.filter((c) => !c.isWaived);
   const serviceRevenue = activeCharges.reduce((sum, c) => sum + c.lineTotal, 0);
@@ -166,6 +184,29 @@ export function CollectionCommercialPanel({
         setCostDesc("");
         setCostAmount("");
         setShowAddCost(false);
+        router.refresh();
+      }
+    });
+  };
+
+  const handleAddRevenue = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      const result = await recordAssetResaleRevenue({
+        collectionId,
+        assetId: revAssetId,
+        revenueCategory: revCategory,
+        description: revDesc,
+        grossAmountPounds: parseFloat(revGross) || 0,
+        rebateApplicable: revRebateApplicable,
+        rebatePercentage: parseFloat(revRebatePct) || 0,
+      });
+      if (result.error) {
+        setError(result.error);
+      } else {
+        setRevGross("");
+        setShowAddRevenue(false);
         router.refresh();
       }
     });
@@ -517,6 +558,115 @@ export function CollectionCommercialPanel({
             </div>
           )}
         </div>
+
+        {/* Record Asset Resale Revenue (feeds Customer Earnings & Rebates) */}
+        {canManage && assets.length > 0 && (
+          <div className="border-t border-slate-200 pt-4">
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Asset Resale Revenue &amp; Customer Rebate Share
+              </h4>
+              <button
+                type="button"
+                onClick={() => setShowAddRevenue((prev) => !prev)}
+                className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Log Asset Sale
+              </button>
+            </div>
+
+            {showAddRevenue && (
+              <form
+                onSubmit={handleAddRevenue}
+                className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 space-y-2"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <select
+                    value={revAssetId}
+                    onChange={(e) => setRevAssetId(e.target.value)}
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  >
+                    {assets.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.assetTag} — {a.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={revCategory}
+                    onChange={(e) => setRevCategory(e.target.value as RevenueCategory)}
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="REVENUE_RESALE">Direct Resale</option>
+                    <option value="REVENUE_REFURBISHMENT">Refurbished Resale</option>
+                    <option value="REVENUE_PARTS">Parts Sale</option>
+                    <option value="REVENUE_SCRAP_METAL">Scrap Metal Recovery</option>
+                  </select>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={revDesc}
+                    onChange={(e) => setRevDesc(e.target.value)}
+                    placeholder="Sale description"
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    required
+                    value={revGross}
+                    onChange={(e) => setRevGross(e.target.value)}
+                    placeholder="Resale amount (£)"
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max="100"
+                    value={revRebatePct}
+                    onChange={(e) => setRevRebatePct(e.target.value)}
+                    disabled={!revRebateApplicable}
+                    placeholder="Customer share %"
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs disabled:opacity-50"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <label className="flex items-center gap-1.5 text-xs text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={revRebateApplicable}
+                      onChange={(e) => setRevRebateApplicable(e.target.checked)}
+                      className="rounded border-slate-300 text-teal-600"
+                    />
+                    Credit customer rebate share (visible in Portal Funds)
+                  </label>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddRevenue(false)}
+                      className="rounded-md px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-200"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isPending}
+                      className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+                    >
+                      {isPending && <Loader2 className="h-3 w-3 animate-spin" />}
+                      Record Sale
+                    </button>
+                  </div>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

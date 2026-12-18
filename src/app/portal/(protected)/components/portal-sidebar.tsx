@@ -86,10 +86,10 @@ const navGroups: NavGroup[] = [
   {
     title: "Commercial",
     items: [
+      { href: "/portal/funds", label: "Sell & Funds", icon: Wallet },
+      { href: "/portal/rebates", label: "Rebates", icon: PiggyBank },
       { href: "/portal/quotes", label: "Quotes", icon: Receipt },
       { href: "/portal/invoices", label: "Invoices", icon: CreditCard },
-      { href: "/portal/funds", label: "Customer Funds", icon: Wallet },
-      { href: "/portal/rebates", label: "Rebates", icon: PiggyBank },
     ],
   },
   {
@@ -116,6 +116,9 @@ const implementedRoutes = new Set([
   "/portal/certificates",
   "/portal/documents",
   "/portal/reports",
+  "/portal/funds",
+  "/portal/rebates",
+  "/portal/quotes",
   "/portal/sites",
   "/portal/users",
   "/portal/help",

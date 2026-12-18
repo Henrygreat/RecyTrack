@@ -20,6 +20,9 @@ import {
   PackageCheck,
   Calendar,
   FileCheck,
+  Wallet,
+  PiggyBank,
+  Receipt,
 } from "lucide-react";
 
 interface PortalMobileNavProps {
@@ -75,6 +78,14 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
+    title: "Commercial",
+    items: [
+      { href: "/portal/funds", label: "Sell & Funds", icon: Wallet },
+      { href: "/portal/rebates", label: "Rebates", icon: PiggyBank },
+      { href: "/portal/quotes", label: "Quotes", icon: Receipt },
+    ],
+  },
+  {
     title: "Account",
     items: [
       { href: "/portal/sites", label: "Manage Sites", icon: MapPin },
@@ -98,6 +109,9 @@ const implementedRoutes = new Set([
   "/portal/certificates",
   "/portal/documents",
   "/portal/reports",
+  "/portal/funds",
+  "/portal/rebates",
+  "/portal/quotes",
   "/portal/sites",
   "/portal/users",
   "/portal/help",

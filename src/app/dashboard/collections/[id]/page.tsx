@@ -443,6 +443,13 @@ export default async function CollectionDetail({ params }: PageProps) {
               sourceType: cost.sourceType,
               recordedByName: cost.recordedByName,
             }))}
+            assets={collection.assets.map((a) => ({
+              id: a.id,
+              assetTag: a.assetTag,
+              label:
+                [a.manufacturer, a.model].filter(Boolean).join(" ") ||
+                a.category.replace(/_/g, " "),
+            }))}
             canManage={canManage}
           />
 

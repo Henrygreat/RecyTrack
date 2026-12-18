@@ -10,6 +10,8 @@ import {
   PackageCheck,
   Truck,
   ArrowRight,
+  Wallet,
+  Tag,
 } from "lucide-react";
 import { requireCustomerAccess } from "@/lib/portal-access";
 import { prisma } from "@/lib/prisma";
@@ -59,6 +61,7 @@ export default async function PortalDashboard() {
     nextCollection,
     zones,
     routeDates,
+    rebateSummary,
   ] = await Promise.all([
     prisma.asset.count({
       where: { organizationId: ctx.organizationId, customerId: ctx.customerId },
@@ -201,6 +204,14 @@ export default async function PortalDashboard() {
       },
       orderBy: { serviceDate: "asc" },
     }),
+    prisma.customerRebate.findMany({
+      where: {
+        organizationId: ctx.organizationId,
+        customerId: ctx.customerId,
+        status: { in: ["REBATE_APPROVED", "REBATE_PAID"] },
+      },
+      select: { status: true, finalAmount: true },
+    }),
   ]);
 
   const statusMap: Record<string, number> = {};
@@ -231,6 +242,11 @@ export default async function PortalDashboard() {
     (mediaMap["ERASURE_PASSED"] || 0);
 
   const totalMedia = Object.values(mediaMap).reduce((a, b) => a + b, 0);
+
+  const totalEarnedPence = rebateSummary.reduce((sum, r) => sum + r.finalAmount, 0);
+  const availablePayoutPence = rebateSummary
+    .filter((r) => r.status === "REBATE_APPROVED")
+    .reduce((sum, r) => sum + r.finalAmount, 0);
 
   const serializedRoutes = routeDates.map((r) => ({
     id: r.id,
@@ -352,6 +368,46 @@ export default async function PortalDashboard() {
               </Link>
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Sell Equipment & Earnings Highlight */}
+      <div className="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 text-white flex-shrink-0">
+            <Wallet className="h-6 w-6" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+              Sell Retired Equipment &amp; Earn
+            </p>
+            <p className="text-base font-bold text-slate-900">
+              £{(totalEarnedPence / 100).toFixed(2)} earned to date
+              {availablePayoutPence > 0 && (
+                <span className="ml-2 text-xs font-semibold text-emerald-700">
+                  (£{(availablePayoutPence / 100).toFixed(2)} ready for payout)
+                </span>
+              )}
+            </p>
+            <p className="text-xs text-slate-600">
+              Submit working laptops, servers, or phones for a free buyback valuation and track your resale rebates.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/portal/funds"
+            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+          >
+            <Tag className="h-3.5 w-3.5" />
+            Sell Equipment
+          </Link>
+          <Link
+            href="/portal/rebates"
+            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+          >
+            Rebates
+          </Link>
         </div>
       </div>
 

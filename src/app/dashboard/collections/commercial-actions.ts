@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireMember, MANAGEMENT_ROLES } from "@/lib/access";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import type { ChargeType, CostCategory, Prisma, ServiceType } from "@prisma/client";
+import type { ChargeType, CostCategory, Prisma, RevenueCategory, ServiceType } from "@prisma/client";
 
 const addChargeSchema = z.object({
   collectionId: z.string().min(1),
@@ -322,5 +322,118 @@ export async function deleteCollectionCost(
   } catch (error) {
     console.error("Delete collection cost error:", error);
     return { error: "Failed to delete cost" };
+  }
+}
+
+const addAssetRevenueSchema = z.object({
+  collectionId: z.string().min(1),
+  assetId: z.string().min(1, "Select an asset"),
+  revenueCategory: z.enum([
+    "REVENUE_RESALE",
+    "REVENUE_REFURBISHMENT",
+    "REVENUE_PARTS",
+    "REVENUE_SCRAP_METAL",
+    "REVENUE_SCRAP_PLASTIC",
+    "REVENUE_SCRAP_OTHER",
+    "REVENUE_PRECIOUS_METALS",
+    "REVENUE_OTHER",
+  ]),
+  description: z.string().trim().min(1, "Description is required").max(200),
+  grossAmountPounds: z.coerce.number().min(0.01, "Resale amount must be greater than 0"),
+  deductionsPounds: z.coerce.number().min(0).default(0),
+  rebateApplicable: z.boolean().default(true),
+  rebatePercentage: z.coerce.number().min(0).max(100).default(20),
+  buyerName: z.string().trim().max(120).optional(),
+});
+
+export async function recordAssetResaleRevenue(input: {
+  collectionId: string;
+  assetId: string;
+  revenueCategory: RevenueCategory;
+  description: string;
+  grossAmountPounds: number;
+  deductionsPounds?: number;
+  rebateApplicable: boolean;
+  rebatePercentage: number;
+  buyerName?: string;
+}): Promise<{ success?: boolean; error?: string }> {
+  try {
+    const { organizationId, userId } = await requireMember(undefined, MANAGEMENT_ROLES);
+
+    const parsed = addAssetRevenueSchema.safeParse(input);
+    if (!parsed.success) {
+      return { error: parsed.error.issues[0]?.message || "Invalid resale revenue data" };
+    }
+
+    const data = parsed.data;
+    const [asset, user] = await Promise.all([
+      prisma.asset.findFirst({
+        where: {
+          id: data.assetId,
+          collectionId: data.collectionId,
+          organizationId,
+        },
+        select: { id: true, assetTag: true },
+      }),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { name: true, email: true },
+      }),
+    ]);
+
+    if (!asset) return { error: "Asset not found in this collection" };
+
+    const grossAmount = Math.round(data.grossAmountPounds * 100);
+    const deductions = Math.round((data.deductionsPounds || 0) * 100);
+    const netAmount = Math.max(0, grossAmount - deductions);
+    const rebateAmount = data.rebateApplicable
+      ? Math.round(netAmount * (data.rebatePercentage / 100))
+      : 0;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.assetRevenue.create({
+        data: {
+          assetId: asset.id,
+          organizationId,
+          revenueCategory: data.revenueCategory,
+          description: data.description,
+          grossAmount,
+          deductions,
+          netAmount,
+          currency: "GBP",
+          transactionType: "SALE",
+          buyerName: data.buyerName || null,
+          rebateApplicable: data.rebateApplicable,
+          rebatePercentage: data.rebateApplicable ? data.rebatePercentage : null,
+          rebateAmount: data.rebateApplicable ? rebateAmount : null,
+          recordedByUserId: userId,
+          recordedByName: user?.name || user?.email || null,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          organizationId,
+          actorUserId: userId,
+          action: "ASSET_REVENUE_RECORDED",
+          entityType: "Asset",
+          entityId: asset.id,
+          details: {
+            assetTag: asset.assetTag,
+            netAmount,
+            rebateApplicable: data.rebateApplicable,
+            rebateAmount,
+          },
+        },
+      });
+    });
+
+    revalidatePath(`/dashboard/collections/${data.collectionId}`);
+    revalidatePath("/portal/funds");
+    revalidatePath("/dashboard/rebates");
+    return { success: true };
+  } catch (error) {
+    console.error("Record asset resale revenue error:", error);
+    return { error: "Failed to record asset resale revenue" };
   }
 }
