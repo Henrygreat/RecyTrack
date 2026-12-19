@@ -289,6 +289,7 @@ export async function updateStorageMedia(
     });
 
     revalidatePath("/dashboard/destruction");
+    revalidatePath("/dashboard/destruction/media");
     revalidatePath(`/dashboard/destruction/media/${id}`);
 
     return { success: true, media };

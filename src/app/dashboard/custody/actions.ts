@@ -260,6 +260,7 @@ export async function confirmCustodyHandover(
     });
 
     revalidatePath("/dashboard/custody");
+    revalidatePath(`/dashboard/custody/${data.eventId}`);
     revalidatePath(`/dashboard/assets/${event.assetId}`);
     return { success: true, eventId: data.eventId };
   } catch (error) {
@@ -329,6 +330,7 @@ export async function rejectCustodyHandover(
     });
 
     revalidatePath("/dashboard/custody");
+    revalidatePath(`/dashboard/custody/${data.eventId}`);
     revalidatePath(`/dashboard/assets/${event.assetId}`);
     return { success: true, eventId: data.eventId };
   } catch (error) {
@@ -371,6 +373,7 @@ export async function cancelCustodyTransfer(eventId: string): Promise<CustodyAct
     });
 
     revalidatePath("/dashboard/custody");
+    revalidatePath(`/dashboard/custody/${eventId}`);
     revalidatePath(`/dashboard/assets/${event.assetId}`);
     return { success: true, eventId };
   } catch (error) {

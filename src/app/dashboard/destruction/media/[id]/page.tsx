@@ -110,11 +110,15 @@ export default async function StorageMediaDetailPage({
 
   // Determine available actions based on status
   const canStartErasure =
-    media.sanitisationStatus === "NOT_STARTED" ||
-    media.sanitisationStatus === "ERASURE_FAILED";
+    media.isDataBearing &&
+    (media.sanitisationStatus === "NOT_STARTED" ||
+      media.sanitisationStatus === "ERASURE_FAILED");
   const canScheduleDestruction =
-    media.sanitisationStatus === "ERASURE_FAILED" ||
-    media.sanitisationStatus === "NOT_STARTED";
+    media.isDataBearing &&
+    !media.destructionJob &&
+    (media.sanitisationStatus === "ERASURE_FAILED" ||
+      media.sanitisationStatus === "NOT_STARTED" ||
+      media.sanitisationStatus === "PENDING_DESTRUCTION");
   const _isComplete =
     media.sanitisationStatus === "VERIFIED" || media.sanitisationStatus === "DESTROYED";
 
