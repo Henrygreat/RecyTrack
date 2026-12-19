@@ -152,7 +152,7 @@ export function PortalSidebar({
       `}
     >
       {/* Logo and Brand */}
-      <div className="flex items-center h-16 px-4">
+      <div className="flex flex-shrink-0 items-center h-16 px-4">
         <Link
           href="/portal/dashboard"
           className="flex items-center gap-2.5 text-slate-900 group"
@@ -165,7 +165,7 @@ export function PortalSidebar({
               <div className="font-bold text-base tracking-tight text-slate-900">
                 RecyTrack<span className="text-[#007e00]">.</span>
               </div>
-              <div className="text-[11px] text-slate-400 truncate max-w-[140px]">
+              <div className="text-[11px] font-medium text-slate-500 truncate max-w-[140px]">
                 {customerReference}
               </div>
             </div>
@@ -175,7 +175,7 @@ export function PortalSidebar({
 
       {/* Customer Info Card */}
       {!isCollapsed && (
-        <div className="mx-3 mt-1 p-3 rounded-2xl bg-white border border-slate-200/70 shadow-xs">
+        <div className="flex-shrink-0 mx-3 mt-1 p-3 rounded-2xl bg-white border border-slate-200/70 shadow-xs">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-full bg-[#eef9ee] flex items-center justify-center flex-shrink-0">
               <Building2 className="w-4 h-4 text-[#007e00]" />
@@ -191,7 +191,7 @@ export function PortalSidebar({
       )}
 
       {/* Navigation Groups */}
-      <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5">
+      <nav className="min-h-0 flex-1 overflow-y-auto py-4 px-3 space-y-5">
         {navGroups.map((group) => {
           const visibleItems = group.items.filter((item) => {
             if (item.adminOnly && !isAdmin) return false;
@@ -203,7 +203,7 @@ export function PortalSidebar({
           return (
             <div key={group.title}>
               {!isCollapsed && (
-                <h3 className="px-3 mb-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                <h3 className="px-3 mb-1.5 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                   {group.title}
                 </h3>
               )}
@@ -235,7 +235,7 @@ export function PortalSidebar({
                           <Icon className="w-3.5 h-3.5" aria-current="page" />
                         </span>
                       ) : (
-                        <Icon className="w-4 h-4 flex-shrink-0 text-slate-400 group-hover:text-[#007e00]" />
+                        <Icon className="w-4 h-4 flex-shrink-0 text-slate-500 group-hover:text-[#007e00]" />
                       )}
                       {!isCollapsed && (
                         <>
@@ -247,7 +247,7 @@ export function PortalSidebar({
                           ) : (
                             <ChevronRight
                               className={`h-3.5 w-3.5 flex-shrink-0 ${
-                                isActive ? "text-[#007e00]" : "text-slate-300 group-hover:text-slate-500"
+                                isActive ? "text-[#007e00]" : "text-slate-400 group-hover:text-slate-600"
                               }`}
                             />
                           )}
@@ -268,7 +268,7 @@ export function PortalSidebar({
       </nav>
 
       {/* Bottom CTA + Collapse Toggle */}
-      <div className="p-3 border-t border-slate-200/70 space-y-2">
+      <div className="flex-shrink-0 p-3 border-t border-slate-200/70 space-y-2">
         {!isCollapsed && (
           <Link
             href="/portal/book"

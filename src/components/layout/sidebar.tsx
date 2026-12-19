@@ -160,7 +160,7 @@ export function Sidebar({
     >
       <div className="flex h-full flex-col">
         {/* Brand Header */}
-        <div className="flex h-16 items-center justify-between px-4">
+        <div className="flex h-16 flex-shrink-0 items-center justify-between px-4">
           <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
             <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#007e00] font-bold text-white shadow-sm">
               R
@@ -186,7 +186,7 @@ export function Sidebar({
 
         {/* Sidebar Pill Search & Org Switcher */}
         {!collapsed && (
-          <div className="px-4 pb-3 space-y-2.5">
+          <div className="flex-shrink-0 px-4 pb-3 space-y-2.5">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
               <input
@@ -268,11 +268,11 @@ export function Sidebar({
         )}
 
         {/* Navigation List */}
-        <nav className="flex-1 overflow-y-auto px-3 py-1 space-y-4">
+        <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-1 space-y-4">
           {filteredGroups.map((group) => (
             <div key={group.label}>
               {!collapsed && (
-                <p className="px-3 mb-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                <p className="px-3 mb-1.5 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                   {group.label}
                 </p>
               )}
@@ -301,14 +301,14 @@ export function Sidebar({
                             <Icon className="w-3.5 h-3.5" />
                           </span>
                         ) : (
-                          <Icon className="w-4 h-4 flex-shrink-0 text-slate-400 group-hover:text-[#007e00]" />
+                          <Icon className="w-4 h-4 flex-shrink-0 text-slate-500 group-hover:text-[#007e00]" />
                         )}
                         {!collapsed && (
                           <>
                             <span className="flex-1 truncate text-[13px]">{item.label}</span>
                             <ChevronRight
                               className={`h-3.5 w-3.5 flex-shrink-0 transition-colors ${
-                                isActive ? "text-[#007e00]" : "text-slate-300 group-hover:text-slate-500"
+                                isActive ? "text-[#007e00]" : "text-slate-400 group-hover:text-slate-600"
                               }`}
                             />
                           </>
@@ -323,37 +323,37 @@ export function Sidebar({
         </nav>
 
         {/* Bottom Overview Quick-Tiles + Primary CTA Pill */}
-        <div className="p-3.5 space-y-3 border-t border-slate-200/70">
+        <div className="flex-shrink-0 p-3 space-y-2.5 border-t border-slate-200/80">
           {!collapsed && (
             <div>
-              <p className="px-1 mb-2 text-[11px] font-semibold text-slate-700">Quick Access</p>
+              <p className="px-1 mb-1.5 text-[11px] font-bold text-slate-700">Quick Access</p>
               <div className="grid grid-cols-3 gap-2">
                 <Link
                   href="/dashboard/collections/new"
-                  className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white py-2.5 px-1 shadow-xs border border-slate-100 hover:border-[#007e00]/40 transition-colors"
+                  className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white py-2 px-1 shadow-xs border border-slate-200/70 hover:border-[#007e00]/40 transition-colors"
                 >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#fef3c7] text-amber-700">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#fef3c7] text-amber-800">
                     <Plus className="h-3.5 w-3.5" />
                   </span>
-                  <span className="text-[10px] font-medium text-slate-700">Book</span>
+                  <span className="text-[11px] font-semibold text-slate-700">Book</span>
                 </Link>
                 <Link
                   href="/dashboard/scan"
-                  className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white py-2.5 px-1 shadow-xs border border-slate-100 hover:border-[#007e00]/40 transition-colors"
+                  className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white py-2 px-1 shadow-xs border border-slate-200/70 hover:border-[#007e00]/40 transition-colors"
                 >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eef9ee] text-[#007e00]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#eef9ee] text-[#007e00]">
                     <QrCode className="h-3.5 w-3.5" />
                   </span>
-                  <span className="text-[10px] font-medium text-slate-700">Scan</span>
+                  <span className="text-[11px] font-semibold text-slate-700">Scan</span>
                 </Link>
                 <Link
                   href="/dashboard/driver"
-                  className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white py-2.5 px-1 shadow-xs border border-slate-100 hover:border-[#007e00]/40 transition-colors"
+                  className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white py-2 px-1 shadow-xs border border-slate-200/70 hover:border-[#007e00]/40 transition-colors"
                 >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#e8ecf6] text-[#5b6787]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#e8ecf6] text-[#434e6e]">
                     <Truck className="h-3.5 w-3.5" />
                   </span>
-                  <span className="text-[10px] font-medium text-slate-700">Driver</span>
+                  <span className="text-[11px] font-semibold text-slate-700">Driver</span>
                 </Link>
               </div>
             </div>

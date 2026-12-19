@@ -138,21 +138,23 @@ export function PortalMobileNav({
       />
 
       {/* Drawer */}
-      <div className="fixed inset-y-0 left-0 z-50 flex flex-col w-80 max-w-[85vw] bg-midnight-navy lg:hidden">
+      <div className="fixed inset-y-0 left-0 z-50 flex flex-col w-80 max-w-[85vw] bg-[#f4f6f9] border-r border-slate-200/80 lg:hidden">
         {/* Header */}
-        <div className="flex items-center justify-between h-16 px-4 border-b border-slate-700/50">
+        <div className="flex flex-shrink-0 items-center justify-between h-16 px-4 border-b border-slate-200/80">
           <Link href="/portal/dashboard" onClick={onClose} className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-teal to-accent-teal flex items-center justify-center">
+            <div className="w-9 h-9 rounded-full bg-[#007e00] flex items-center justify-center shadow-sm">
               <Recycle className="w-5 h-5 text-white" />
             </div>
             <div>
-              <div className="font-bold text-white">RecyTrack</div>
-              <div className="text-xs text-slate-400">{customerReference}</div>
+              <div className="font-bold text-slate-900">
+                RecyTrack<span className="text-[#007e00]">.</span>
+              </div>
+              <div className="text-xs font-medium text-slate-500">{customerReference}</div>
             </div>
           </Link>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-white transition-colors"
             aria-label="Close menu"
           >
             <X className="w-5 h-5" />
@@ -160,13 +162,13 @@ export function PortalMobileNav({
         </div>
 
         {/* Customer Card */}
-        <div className="mx-3 mt-4 p-3 rounded-lg bg-slate-800/50 border border-slate-700/50">
-          <p className="text-sm font-medium text-white truncate">{customerName}</p>
-          <p className="text-xs text-slate-400">{isAdmin ? "Administrator" : "User"}</p>
+        <div className="flex-shrink-0 mx-3 mt-4 p-3 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+          <p className="text-sm font-semibold text-slate-900 truncate">{customerName}</p>
+          <p className="text-xs text-slate-600">{isAdmin ? "Administrator" : "User"}</p>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto py-4 px-2">
+        <nav className="min-h-0 flex-1 overflow-y-auto py-4 px-3">
           {navGroups.map((group) => {
             const visibleItems = group.items.filter((item) => {
               if (item.adminOnly && !isAdmin) return false;
@@ -176,8 +178,8 @@ export function PortalMobileNav({
             if (visibleItems.length === 0) return null;
 
             return (
-              <div key={group.title} className="mb-6">
-                <h3 className="px-3 mb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              <div key={group.title} className="mb-5">
+                <h3 className="px-3 mb-2 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                   {group.title}
                 </h3>
                 <div className="space-y-1">
@@ -193,18 +195,24 @@ export function PortalMobileNav({
                         href={item.href}
                         onClick={onClose}
                         className={`
-                          flex items-center gap-3 px-3 py-3 rounded-lg
+                          flex items-center gap-3 px-3 py-2.5 rounded-2xl
                           transition-colors touch-manipulation
                           ${
                             isActive
-                              ? "bg-teal-700 text-white"
-                              : "text-slate-300 hover:text-white hover:bg-slate-800/50 active:bg-slate-800"
+                              ? "bg-white text-slate-900 font-semibold shadow-sm"
+                              : "text-slate-600 font-medium hover:text-slate-900 hover:bg-white/75 active:bg-white"
                           }
                         `}
                         aria-current={isActive ? "page" : undefined}
                       >
-                        <Icon className="w-5 h-5" />
-                        <span className="text-sm font-medium">{item.label}</span>
+                        {isActive ? (
+                          <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-[#007e00] text-white">
+                            <Icon className="w-3.5 h-3.5" />
+                          </span>
+                        ) : (
+                          <Icon className="w-4 h-4 flex-shrink-0 text-slate-500" />
+                        )}
+                        <span className="text-sm">{item.label}</span>
                       </Link>
                     );
                   })}

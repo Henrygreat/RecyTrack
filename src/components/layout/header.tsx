@@ -26,7 +26,7 @@ export function Header({
   onSignOut,
 }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between bg-[#f4f6f9]/95 backdrop-blur px-4 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 bg-[#f4f6f9]/95 backdrop-blur px-4 sm:px-6">
       <div className="flex items-center gap-3 flex-1 max-w-xl">
         {showMenuButton && (
           <button

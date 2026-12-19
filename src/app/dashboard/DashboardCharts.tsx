@@ -39,13 +39,13 @@ export function OverallInsightsChart({ data }: OverallInsightsChartProps) {
             dataKey="month"
             axisLine={false}
             tickLine={false}
-            tick={{ fontSize: 11, fill: "#94a3b8" }}
+            tick={{ fontSize: 11, fill: "#64748b" }}
           />
           <YAxis
             allowDecimals={false}
             axisLine={false}
             tickLine={false}
-            tick={{ fontSize: 10, fill: "#94a3b8" }}
+            tick={{ fontSize: 10, fill: "#64748b" }}
           />
           <Tooltip
             cursor={{ fill: "#f4f6f9" }}
@@ -76,8 +76,8 @@ export function ActivityReportCard({ data }: ActivityReportCardProps) {
     <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60 flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold text-slate-900">Activity Report</h2>
-          <span className="text-[11px] font-medium text-slate-400">Last 7 days</span>
+          <h2 className="text-sm font-bold text-slate-900">Activity Report</h2>
+          <span className="text-xs font-medium text-slate-600">Last 7 days</span>
         </div>
 
         {/* Soft Pill Switcher (Orders / Sales style) */}
@@ -115,13 +115,13 @@ export function ActivityReportCard({ data }: ActivityReportCardProps) {
               dataKey="name"
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 11, fill: "#94a3b8" }}
+              tick={{ fontSize: 11, fill: "#64748b" }}
             />
             <YAxis
               allowDecimals={false}
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 10, fill: "#94a3b8" }}
+              tick={{ fontSize: 10, fill: "#64748b" }}
             />
             <Tooltip
               contentStyle={{

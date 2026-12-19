@@ -228,13 +228,13 @@ export default async function Dashboard() {
         {/* Section Title Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
           <div>
-            <h1 className="text-lg font-bold text-slate-900">Overview</h1>
-            <p className="text-xs text-slate-500">{membership.organization.name} • Live Operations</p>
+            <h1 className="text-xl font-bold text-slate-900">Overview</h1>
+            <p className="text-xs font-medium text-slate-600">{membership.organization.name} • Live Operations</p>
           </div>
           <div className="flex items-center gap-3 text-xs font-semibold">
             <Link
               href="/dashboard/routes"
-              className="text-slate-500 hover:text-[#007e00] transition-colors inline-flex items-center gap-1"
+              className="text-slate-600 hover:text-[#007e00] transition-colors inline-flex items-center gap-1"
             >
               <Calendar className="h-3.5 w-3.5" />
               Routes
@@ -257,58 +257,58 @@ export default async function Dashboard() {
             className="group relative overflow-hidden rounded-2xl bg-[#007e00] p-5 text-white shadow-sm transition-transform hover:-translate-y-0.5"
           >
             <span className="inline-block h-3.5 w-3.5 rounded-full bg-white" />
-            <span className="pointer-events-none absolute right-3 top-3 h-5 w-5 rounded-full border border-white/30" />
-            <span className="pointer-events-none absolute right-3 bottom-3 h-5 w-5 rounded-full border border-white/30" />
-            <p className="mt-5 text-[11px] font-medium text-white/80">All Bookings</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">
-              {collectionCount.toLocaleString()}
-            </p>
-            <p className="mt-1 text-[11px] text-white/80">Total Collections</p>
-          </Link>
-
-          {/* Tile 2: Coral Accent */}
-          <Link
-            href="/dashboard/assets"
-            className="group relative overflow-hidden rounded-2xl bg-[#ef8663] p-5 text-white shadow-sm transition-transform hover:-translate-y-0.5"
-          >
-            <span className="inline-block h-3.5 w-3.5 rounded-full bg-white" />
             <span className="pointer-events-none absolute right-3 top-3 h-5 w-5 rounded-full border border-white/35" />
             <span className="pointer-events-none absolute right-3 bottom-3 h-5 w-5 rounded-full border border-white/35" />
-            <p className="mt-5 text-[11px] font-medium text-white/85">Inventory</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">
+            <p className="mt-5 text-xs font-semibold text-white/95">All Bookings</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-white">
+              {collectionCount.toLocaleString()}
+            </p>
+            <p className="mt-1 text-xs font-medium text-white/90">Total Collections</p>
+          </Link>
+
+          {/* Tile 2: Coral Accent (dark ink for crisp contrast matching template) */}
+          <Link
+            href="/dashboard/assets"
+            className="group relative overflow-hidden rounded-2xl bg-[#ef8663] p-5 text-slate-950 shadow-sm transition-transform hover:-translate-y-0.5"
+          >
+            <span className="inline-block h-3.5 w-3.5 rounded-full bg-white" />
+            <span className="pointer-events-none absolute right-3 top-3 h-5 w-5 rounded-full border border-white/50" />
+            <span className="pointer-events-none absolute right-3 bottom-3 h-5 w-5 rounded-full border border-white/50" />
+            <p className="mt-5 text-xs font-semibold text-slate-900">Inventory</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-slate-950">
               {assetCount.toLocaleString()}
             </p>
-            <p className="mt-1 text-[11px] text-white/85">Assets Registered</p>
+            <p className="mt-1 text-xs font-medium text-slate-900/85">Assets Registered</p>
           </Link>
 
           {/* Tile 3: Warm Amber Accent */}
           <Link
             href="/dashboard/collections"
-            className="group relative overflow-hidden rounded-2xl bg-[#f6b868] p-5 text-slate-900 shadow-sm transition-transform hover:-translate-y-0.5"
+            className="group relative overflow-hidden rounded-2xl bg-[#f6b868] p-5 text-slate-950 shadow-sm transition-transform hover:-translate-y-0.5"
           >
             <span className="inline-block h-3.5 w-3.5 rounded-full bg-white" />
-            <span className="pointer-events-none absolute right-3 top-3 h-5 w-5 rounded-full border border-white/50" />
-            <span className="pointer-events-none absolute right-3 bottom-3 h-5 w-5 rounded-full border border-white/50" />
-            <p className="mt-5 text-[11px] font-medium text-slate-800/80">Operations Queue</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">
+            <span className="pointer-events-none absolute right-3 top-3 h-5 w-5 rounded-full border border-white/55" />
+            <span className="pointer-events-none absolute right-3 bottom-3 h-5 w-5 rounded-full border border-white/55" />
+            <p className="mt-5 text-xs font-semibold text-slate-900">Operations Queue</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-slate-950">
               {pendingCollections.toLocaleString()}
             </p>
-            <p className="mt-1 text-[11px] text-slate-800/80">Awaiting Action</p>
+            <p className="mt-1 text-xs font-medium text-slate-900/85">Awaiting Action</p>
           </Link>
 
-          {/* Tile 4: Soft Indigo Accent */}
+          {/* Tile 4: Soft Indigo Accent (deepened for accessible white text contrast) */}
           <Link
             href="/dashboard/certificates"
-            className="group relative overflow-hidden rounded-2xl bg-[#7d82b8] p-5 text-white shadow-sm transition-transform hover:-translate-y-0.5"
+            className="group relative overflow-hidden rounded-2xl bg-[#5b619e] p-5 text-white shadow-sm transition-transform hover:-translate-y-0.5"
           >
             <span className="inline-block h-3.5 w-3.5 rounded-full bg-white" />
             <span className="pointer-events-none absolute right-3 top-3 h-5 w-5 rounded-full border border-white/35" />
             <span className="pointer-events-none absolute right-3 bottom-3 h-5 w-5 rounded-full border border-white/35" />
-            <p className="mt-5 text-[11px] font-medium text-white/85">Compliance</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">
+            <p className="mt-5 text-xs font-semibold text-white/95">Compliance</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-white">
               {issuedCertCount.toLocaleString()}
             </p>
-            <p className="mt-1 text-[11px] text-white/85">Certificates Issued</p>
+            <p className="mt-1 text-xs font-medium text-white/90">Certificates Issued</p>
           </Link>
         </div>
 
@@ -318,11 +318,11 @@ export default async function Dashboard() {
           <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60">
             <div className="flex items-start justify-between gap-4 mb-3">
               <div>
-                <p className="text-xs font-semibold text-slate-500">Overall Insights</p>
+                <h2 className="text-sm font-bold text-slate-900">Overall Insights</h2>
                 <p className="mt-1 text-3xl font-bold text-slate-900 tabular-nums">
                   {(collectionCount + assetCount).toLocaleString()}
                 </p>
-                <p className="text-xs text-slate-400 mt-0.5">6-month operational volume</p>
+                <p className="text-xs text-slate-600 mt-0.5">6-month operational volume</p>
               </div>
               <RingGauge
                 value={`${completedRate}%`}
@@ -348,11 +348,11 @@ export default async function Dashboard() {
             href="/dashboard/collections"
             className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60 hover:border-[#007e00]/40 transition-colors flex flex-col justify-between"
           >
-            <p className="text-sm font-semibold text-slate-800">Tasks</p>
+            <h2 className="text-sm font-bold text-slate-900">Tasks</h2>
             <p className="my-3 text-4xl font-bold text-slate-900 tabular-nums">
               {pendingCollections}
             </p>
-            <div className="flex items-center justify-between text-xs text-slate-500">
+            <div className="flex items-center justify-between text-xs text-slate-600">
               <span>Pending collections</span>
               <span className="font-semibold text-[#007e00]">View</span>
             </div>
@@ -363,11 +363,11 @@ export default async function Dashboard() {
             href="/dashboard/routes"
             className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60 hover:border-[#007e00]/40 transition-colors flex flex-col justify-between"
           >
-            <p className="text-sm font-semibold text-slate-800">Next Pickup</p>
+            <h2 className="text-sm font-bold text-slate-900">Next Pickup</h2>
             <p className="my-3 text-4xl font-bold text-slate-900 tabular-nums">
               {nextScheduleDisplay}
             </p>
-            <div className="flex items-center justify-between text-xs text-slate-500">
+            <div className="flex items-center justify-between text-xs text-slate-600">
               <span>Route calendar</span>
               <span className="font-semibold text-[#007e00]">Open</span>
             </div>
@@ -375,9 +375,9 @@ export default async function Dashboard() {
 
           {/* Card 3: Upcoming / Recent List */}
           <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60">
-            <p className="text-sm font-semibold text-slate-800 mb-3">Upcoming</p>
+            <h2 className="text-sm font-bold text-slate-900 mb-3">Upcoming</h2>
             {deadlineList.length === 0 ? (
-              <p className="text-xs text-slate-400 py-4">No collections scheduled yet.</p>
+              <p className="text-xs text-slate-500 py-4">No collections scheduled yet.</p>
             ) : (
               <ul className="space-y-2.5">
                 {deadlineList.map((col, idx) => (
@@ -410,7 +410,7 @@ export default async function Dashboard() {
         {/* Card 1: Operations Snapshot (Sales Report slot) */}
         <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Operations Snapshot</h2>
+            <h2 className="text-sm font-bold text-slate-900">Operations Snapshot</h2>
             <Link
               href="/dashboard/reports"
               className="text-slate-400 hover:text-[#007e00]"
@@ -454,7 +454,7 @@ export default async function Dashboard() {
         {/* Card 2: Workflow Status (Projects Status slot) */}
         <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60 space-y-2.5">
           <div className="flex items-center justify-between mb-1">
-            <h2 className="text-sm font-semibold text-slate-900">Pipeline Status</h2>
+            <h2 className="text-sm font-bold text-slate-900">Pipeline Status</h2>
             <Link
               href="/dashboard/collections"
               className="text-slate-400 hover:text-[#007e00]"
@@ -507,7 +507,7 @@ export default async function Dashboard() {
         {/* Card 3: Compliance & Sanitisation Ring (Settings radial ring slot) */}
         <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60 flex flex-col items-center text-center">
           <div className="flex w-full items-center justify-between mb-3">
-            <h2 className="text-sm font-semibold text-slate-900">Data Compliance</h2>
+            <h2 className="text-sm font-bold text-slate-900">Data Compliance</h2>
             <Link
               href="/dashboard/destruction"
               className="text-xs font-semibold text-[#007e00] hover:underline"
@@ -532,20 +532,20 @@ export default async function Dashboard() {
 
           <div className="mt-4 grid grid-cols-4 gap-2 w-full">
             <div className="rounded-xl bg-[#f4f6f9] py-2 px-1">
-              <p className="text-xs font-bold text-slate-800 tabular-nums">{collectionCount}</p>
-              <p className="text-[10px] text-slate-400">Jobs</p>
+              <p className="text-xs font-bold text-slate-900 tabular-nums">{collectionCount}</p>
+              <p className="text-[11px] font-medium text-slate-600">Jobs</p>
             </div>
             <div className="rounded-xl bg-[#f4f6f9] py-2 px-1">
-              <p className="text-xs font-bold text-slate-800 tabular-nums">{assetCount}</p>
-              <p className="text-[10px] text-slate-400">Assets</p>
+              <p className="text-xs font-bold text-slate-900 tabular-nums">{assetCount}</p>
+              <p className="text-[11px] font-medium text-slate-600">Assets</p>
             </div>
             <div className="rounded-xl bg-[#f4f6f9] py-2 px-1">
-              <p className="text-xs font-bold text-slate-800 tabular-nums">{verifiedMediaCount}</p>
-              <p className="text-[10px] text-slate-400">Wiped</p>
+              <p className="text-xs font-bold text-slate-900 tabular-nums">{verifiedMediaCount}</p>
+              <p className="text-[11px] font-medium text-slate-600">Wiped</p>
             </div>
             <div className="rounded-xl bg-[#f4f6f9] py-2 px-1">
-              <p className="text-xs font-bold text-slate-800 tabular-nums">{issuedCertCount}</p>
-              <p className="text-[10px] text-slate-400">Certs</p>
+              <p className="text-xs font-bold text-slate-900 tabular-nums">{issuedCertCount}</p>
+              <p className="text-[11px] font-medium text-slate-600">Certs</p>
             </div>
           </div>
         </div>

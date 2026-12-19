@@ -66,7 +66,7 @@ export function AppShell({
           userRole={userRole}
           onSignOut={onSignOut}
         />
-        <main className="px-4 sm:px-6 pb-8 pt-2">{children}</main>
+        <main className="px-4 sm:px-6 pb-8 pt-5">{children}</main>
       </div>
     </div>
   );
