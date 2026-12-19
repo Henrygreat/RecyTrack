@@ -9,25 +9,25 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // RecyTrack brand - Primary Teal
+        // RecyTrack brand - Primary Eco Green (#007e00)
         brand: {
-          50: "#f0fdfa",
-          100: "#ccfbf1",
-          200: "#99f6e4",
-          300: "#5eead4",
-          400: "#2dd4bf",
-          500: "#14b8a6",
-          600: "#0d9488",
-          700: "#0f766e",
-          800: "#115e59",
-          900: "#134e4a",
+          50: "#eef9ee",
+          100: "#d5f0d5",
+          200: "#ade1ad",
+          300: "#77cb77",
+          400: "#3eb03e",
+          500: "#009400",
+          600: "#007e00",
+          700: "#006600",
+          800: "#005000",
+          900: "#003d00",
         },
         // Design system colors
-        "midnight-navy": "#0F172A",
-        "primary-teal": "#0D9488",
-        "accent-teal": "#14B8A6",
-        "eco-green": "#10B981",
-        "light-bg": "#F1F5F9",
+        "midnight-navy": "#1E293B",
+        "primary-teal": "#007E00",
+        "accent-teal": "#009900",
+        "eco-green": "#007E00",
+        "light-bg": "#F4F6F9",
         "muted-text": "#64748B",
       },
       fontFamily: {

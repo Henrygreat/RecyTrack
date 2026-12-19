@@ -146,12 +146,12 @@ export function GlobalSearch() {
         <input
           ref={inputRef}
           type="text"
-          placeholder="Search... (⌘K)"
+          placeholder="Search assets, customers, collections... (⌘K)"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
-          className="w-64 lg:w-80 pl-10 pr-10 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+          className="w-64 lg:w-96 pl-10 pr-10 py-2 text-sm bg-white border border-slate-200/80 rounded-full shadow-xs focus:outline-none focus:ring-2 focus:ring-[#007e00]/30 focus:border-[#007e00]"
         />
         {query && (
           <button

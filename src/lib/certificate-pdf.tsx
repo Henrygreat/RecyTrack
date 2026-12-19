@@ -84,7 +84,7 @@ function getSafeAccentColor(color: string | null | undefined): string {
   if (color && /^#[0-9a-fA-F]{6}$/.test(color)) {
     return color;
   }
-  return "#0f766e";
+  return "#007e00";
 }
 
 function createStyles(accent: string) {

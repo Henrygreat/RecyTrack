@@ -30,11 +30,11 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#f4f6f9]">
       {/* Mobile overlay */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-30 bg-black/50 lg:hidden"
+          className="fixed inset-0 z-30 bg-slate-900/35 backdrop-blur-xs lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
@@ -54,7 +54,7 @@ export function AppShell({
       {/* Main content */}
       <div
         className={`transition-all duration-300 ${
-          collapsed ? "lg:ml-[70px]" : "lg:ml-[260px]"
+          collapsed ? "lg:ml-[76px]" : "lg:ml-[260px]"
         }`}
       >
         <Header
@@ -66,7 +66,7 @@ export function AppShell({
           userRole={userRole}
           onSignOut={onSignOut}
         />
-        <main className="p-6">{children}</main>
+        <main className="px-4 sm:px-6 pb-8 pt-2">{children}</main>
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import {
   Settings,
   UserCog,
   ChevronLeft,
+  ChevronRight,
   ChevronDown,
   LogOut,
   Box,
@@ -30,6 +31,9 @@ import {
   Check,
   Building2,
   Loader2,
+  Search,
+  Truck,
+  Plus,
 } from "lucide-react";
 import type { UserOrganizationSummary } from "@/lib/access";
 import { switchActiveOrganization } from "@/app/dashboard/org-actions";
@@ -54,6 +58,7 @@ const navigation: NavGroup[] = [
       { label: "Customers", href: "/dashboard/customers", icon: Users },
       { label: "Collections", href: "/dashboard/collections", icon: Package },
       { label: "Route Calendar", href: "/dashboard/routes", icon: Calendar },
+      { label: "Driver Queue", href: "/dashboard/driver", icon: Truck },
     ],
   },
   {
@@ -90,7 +95,6 @@ const navigation: NavGroup[] = [
   {
     label: "Administration",
     items: [
-      { label: "Settings", href: "/dashboard/settings", icon: Settings },
       { label: "Users", href: "/dashboard/users", icon: UserCog },
       { label: "Registrations", href: "/dashboard/registrations", icon: UserPlus },
     ],
@@ -117,9 +121,20 @@ export function Sidebar({
   const pathname = usePathname();
   const router = useRouter();
   const [orgMenuOpen, setOrgMenuOpen] = useState(false);
+  const [navFilter, setNavFilter] = useState("");
   const [isSwitching, startTransition] = useTransition();
 
   const hasMultipleOrgs = organizations.length > 1;
+  const filterTerm = navFilter.trim().toLowerCase();
+
+  const filteredGroups = navigation
+    .map((group) => ({
+      ...group,
+      items: filterTerm
+        ? group.items.filter((i) => i.label.toLowerCase().includes(filterTerm))
+        : group.items,
+    }))
+    .filter((group) => group.items.length > 0);
 
   const handleOrgSwitch = (targetOrgId: string) => {
     setOrgMenuOpen(false);
@@ -128,7 +143,6 @@ export function Sidebar({
     startTransition(async () => {
       const result = await switchActiveOrganization(targetOrgId);
       if (result.success) {
-        // Navigate back to /dashboard if currently on a record detail route so we don't 404
         const segments = pathname.split("/").filter(Boolean);
         if (segments.length > 2) {
           router.push("/dashboard");
@@ -140,113 +154,125 @@ export function Sidebar({
 
   return (
     <aside
-      className={`fixed left-0 top-0 z-40 h-screen bg-slate-900 text-white transition-all duration-300 ${
-        collapsed ? "w-[70px]" : "w-[260px]"
+      className={`fixed left-0 top-0 z-40 h-screen bg-[#f4f6f9] border-r border-slate-200/80 text-slate-700 transition-all duration-300 ${
+        collapsed ? "w-[76px]" : "w-[260px]"
       }`}
     >
       <div className="flex h-full flex-col">
-        {/* Header */}
-        <div className="flex h-16 items-center justify-between px-4 border-b border-slate-800">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500 font-bold text-white">
+        {/* Brand Header */}
+        <div className="flex h-16 items-center justify-between px-4">
+          <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#007e00] font-bold text-white shadow-sm">
               R
             </div>
             {!collapsed && (
-              <span className="text-lg font-bold">
-                Recy<span className="text-teal-400">Track</span>
+              <span className="text-lg font-bold tracking-tight text-slate-900 truncate">
+                RecyTrack<span className="text-[#007e00]">.</span>
               </span>
             )}
           </Link>
           {onToggle && (
             <button
               onClick={onToggle}
-              className="p-1.5 rounded-lg hover:bg-slate-800 transition-colors"
+              className="p-1.5 rounded-full text-slate-400 hover:bg-white hover:text-slate-700 transition-colors"
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
               <ChevronLeft
-                className={`w-4 h-4 text-slate-400 transition-transform ${collapsed ? "rotate-180" : ""}`}
+                className={`w-4 h-4 transition-transform ${collapsed ? "rotate-180" : ""}`}
               />
             </button>
           )}
         </div>
 
-        {/* Organization Switcher */}
+        {/* Sidebar Pill Search & Org Switcher */}
         {!collapsed && (
-          <div className="relative px-3 py-3 border-b border-slate-800">
-            <p className="px-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
-              Organization
-            </p>
-            {hasMultipleOrgs ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setOrgMenuOpen((prev) => !prev)}
-                  disabled={isSwitching}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg bg-slate-800/80 px-2.5 py-2 text-left text-sm font-medium text-slate-200 hover:bg-slate-800 transition-colors"
-                  aria-expanded={orgMenuOpen}
-                  aria-haspopup="listbox"
-                >
-                  <span className="flex items-center gap-2 min-w-0">
-                    {isSwitching ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-teal-400 flex-shrink-0" />
-                    ) : (
-                      <Building2 className="h-4 w-4 text-teal-400 flex-shrink-0" />
-                    )}
-                    <span className="truncate">{organizationName}</span>
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 text-slate-400 flex-shrink-0 transition-transform ${
-                      orgMenuOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
+          <div className="px-4 pb-3 space-y-2.5">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={navFilter}
+                onChange={(e) => setNavFilter(e.target.value)}
+                placeholder="Search menu..."
+                className="w-full rounded-full bg-white border border-slate-200/80 pl-8 pr-7 py-2 text-xs text-slate-800 placeholder:text-slate-400 shadow-xs focus:border-[#007e00] focus:outline-none"
+              />
+              <ChevronRight className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            </div>
 
-                {orgMenuOpen && (
-                  <div
-                    role="listbox"
-                    className="absolute left-3 right-3 top-full z-50 mt-1 rounded-lg border border-slate-700 bg-slate-800 py-1 shadow-xl"
+            {/* Organization Switcher */}
+            <div className="relative">
+              {hasMultipleOrgs ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setOrgMenuOpen((prev) => !prev)}
+                    disabled={isSwitching}
+                    className="flex w-full items-center justify-between gap-2 rounded-xl bg-white border border-slate-200/80 px-3 py-2 text-left text-xs font-medium text-slate-800 shadow-xs hover:border-[#007e00]/40 transition-colors"
+                    aria-expanded={orgMenuOpen}
+                    aria-haspopup="listbox"
                   >
-                    {organizations.map((org) => {
-                      const isCurrent = org.organizationId === organizationId;
-                      return (
-                        <button
-                          key={org.organizationId}
-                          type="button"
-                          role="option"
-                          aria-selected={isCurrent}
-                          onClick={() => handleOrgSwitch(org.organizationId)}
-                          className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors ${
-                            isCurrent
-                              ? "bg-teal-500/15 text-teal-300"
-                              : "text-slate-300 hover:bg-slate-700/70 hover:text-white"
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <div className="truncate font-medium">{org.organizationName}</div>
-                            <div className="text-[11px] text-slate-400">{org.role}</div>
-                          </div>
-                          {isCurrent && <Check className="h-4 w-4 text-teal-400 flex-shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="flex items-center gap-2 px-1 py-0.5">
-                <Building2 className="h-4 w-4 text-teal-400 flex-shrink-0" />
-                <p className="text-sm font-medium text-slate-300 truncate">{organizationName}</p>
-              </div>
-            )}
+                    <span className="flex items-center gap-2 min-w-0">
+                      {isSwitching ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#007e00] flex-shrink-0" />
+                      ) : (
+                        <Building2 className="h-3.5 w-3.5 text-[#007e00] flex-shrink-0" />
+                      )}
+                      <span className="truncate">{organizationName}</span>
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 text-slate-400 flex-shrink-0 transition-transform ${
+                        orgMenuOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {orgMenuOpen && (
+                    <div
+                      role="listbox"
+                      className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
+                    >
+                      {organizations.map((org) => {
+                        const isCurrent = org.organizationId === organizationId;
+                        return (
+                          <button
+                            key={org.organizationId}
+                            type="button"
+                            role="option"
+                            aria-selected={isCurrent}
+                            onClick={() => handleOrgSwitch(org.organizationId)}
+                            className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${
+                              isCurrent
+                                ? "bg-[#eef9ee] text-[#007e00] font-semibold"
+                                : "text-slate-700 hover:bg-slate-50"
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate">{org.organizationName}</div>
+                              <div className="text-[10px] text-slate-400">{org.role}</div>
+                            </div>
+                            {isCurrent && <Check className="h-3.5 w-3.5 text-[#007e00] flex-shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="flex items-center gap-2 px-1.5 py-0.5 text-xs text-slate-500">
+                  <Building2 className="h-3.5 w-3.5 text-[#007e00] flex-shrink-0" />
+                  <span className="truncate font-medium text-slate-700">{organizationName}</span>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto py-4 px-3">
-          {navigation.map((group) => (
-            <div key={group.label} className="mb-6">
+        {/* Navigation List */}
+        <nav className="flex-1 overflow-y-auto px-3 py-1 space-y-4">
+          {filteredGroups.map((group) => (
+            <div key={group.label}>
               {!collapsed && (
-                <p className="px-3 mb-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <p className="px-3 mb-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
                   {group.label}
                 </p>
               )}
@@ -261,24 +287,30 @@ export function Sidebar({
                     <li key={item.href}>
                       <Link
                         href={item.badge ? "#" : item.href}
-                        className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        className={`group flex items-center gap-2.5 px-3 py-2 rounded-2xl text-sm transition-all ${
                           isActive
-                            ? "bg-teal-500/10 text-teal-400"
+                            ? "bg-white text-slate-900 font-semibold shadow-sm"
                             : item.badge
-                            ? "text-slate-500 cursor-not-allowed"
-                            : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                            ? "text-slate-400 cursor-not-allowed"
+                            : "text-slate-600 font-medium hover:bg-white/70 hover:text-slate-900"
                         }`}
                         onClick={item.badge ? (e) => e.preventDefault() : undefined}
                       >
-                        <Icon className="w-5 h-5 flex-shrink-0" />
+                        {isActive ? (
+                          <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-[#007e00] text-white">
+                            <Icon className="w-3.5 h-3.5" />
+                          </span>
+                        ) : (
+                          <Icon className="w-4 h-4 flex-shrink-0 text-slate-400 group-hover:text-[#007e00]" />
+                        )}
                         {!collapsed && (
                           <>
-                            <span className="flex-1">{item.label}</span>
-                            {item.badge && (
-                              <span className="px-1.5 py-0.5 text-[10px] font-medium bg-slate-700 text-slate-400 rounded">
-                                {item.badge}
-                              </span>
-                            )}
+                            <span className="flex-1 truncate text-[13px]">{item.label}</span>
+                            <ChevronRight
+                              className={`h-3.5 w-3.5 flex-shrink-0 transition-colors ${
+                                isActive ? "text-[#007e00]" : "text-slate-300 group-hover:text-slate-500"
+                              }`}
+                            />
                           </>
                         )}
                       </Link>
@@ -290,13 +322,57 @@ export function Sidebar({
           ))}
         </nav>
 
-        {/* Footer */}
-        <div className="border-t border-slate-800 p-3">
+        {/* Bottom Overview Quick-Tiles + Primary CTA Pill */}
+        <div className="p-3.5 space-y-3 border-t border-slate-200/70">
+          {!collapsed && (
+            <div>
+              <p className="px-1 mb-2 text-[11px] font-semibold text-slate-700">Quick Access</p>
+              <div className="grid grid-cols-3 gap-2">
+                <Link
+                  href="/dashboard/collections/new"
+                  className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white py-2.5 px-1 shadow-xs border border-slate-100 hover:border-[#007e00]/40 transition-colors"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#fef3c7] text-amber-700">
+                    <Plus className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="text-[10px] font-medium text-slate-700">Book</span>
+                </Link>
+                <Link
+                  href="/dashboard/scan"
+                  className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white py-2.5 px-1 shadow-xs border border-slate-100 hover:border-[#007e00]/40 transition-colors"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eef9ee] text-[#007e00]">
+                    <QrCode className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="text-[10px] font-medium text-slate-700">Scan</span>
+                </Link>
+                <Link
+                  href="/dashboard/driver"
+                  className="flex flex-col items-center justify-center gap-1 rounded-xl bg-white py-2.5 px-1 shadow-xs border border-slate-100 hover:border-[#007e00]/40 transition-colors"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#e8ecf6] text-[#5b6787]">
+                    <Truck className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="text-[10px] font-medium text-slate-700">Driver</span>
+                </Link>
+              </div>
+            </div>
+          )}
+
+          <Link
+            href="/dashboard/settings"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#007e00] px-3 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#006600] transition-colors"
+          >
+            <span className="h-2 w-2 rounded-full bg-white/90 flex-shrink-0" />
+            {!collapsed && <span>Profile &amp; Settings</span>}
+            {collapsed && <Settings className="h-4 w-4" />}
+          </Link>
+
           <button
             onClick={onSignOut}
-            className="flex w-full items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+            className="flex w-full items-center justify-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:bg-white hover:text-slate-900 transition-colors"
           >
-            <LogOut className="w-5 h-5" />
+            <LogOut className="w-3.5 h-3.5" />
             {!collapsed && <span>Sign out</span>}
           </button>
         </div>

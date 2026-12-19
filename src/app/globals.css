@@ -7,25 +7,40 @@
 
 /* CSS Variables for Design Tokens */
 @theme {
-  --color-midnight-navy: #0f172a;
-  --color-primary-teal: #0d9488;
-  --color-accent-teal: #14b8a6;
-  --color-eco-green: #10b981;
-  --color-light-bg: #f1f5f9;
+  --color-midnight-navy: #1e293b;
+  --color-primary-teal: #007e00;
+  --color-accent-teal: #009900;
+  --color-eco-green: #007e00;
+  --color-light-bg: #f4f6f9;
   --color-muted-text: #64748b;
   --text-2xs: 0.625rem;
-  --shadow-bento: 0 1px 3px 0 rgb(15 23 42 / 0.06);
-  --shadow-bento-hover: 0 10px 15px -3px rgb(15 23 42 / 0.08);
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-200: #99f6e4;
-  --color-brand-300: #5eead4;
-  --color-brand-400: #2dd4bf;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
+  --shadow-bento: 0 2px 10px 0 rgb(15 23 42 / 0.04);
+  --shadow-bento-hover: 0 12px 24px -6px rgb(15 23 42 / 0.08);
+
+  /* Brand scale anchored on #007e00 */
+  --color-brand-50: #eef9ee;
+  --color-brand-100: #d5f0d5;
+  --color-brand-200: #ade1ad;
+  --color-brand-300: #77cb77;
+  --color-brand-400: #3eb03e;
+  --color-brand-500: #009400;
+  --color-brand-600: #007e00;
+  --color-brand-700: #006600;
+  --color-brand-800: #005000;
+  --color-brand-900: #003d00;
+
+  /* Map teal utilities across existing pages to the #007e00 primary green scale */
+  --color-teal-50: #eef9ee;
+  --color-teal-100: #d5f0d5;
+  --color-teal-200: #ade1ad;
+  --color-teal-300: #77cb77;
+  --color-teal-400: #3eb03e;
+  --color-teal-500: #009400;
+  --color-teal-600: #007e00;
+  --color-teal-700: #006600;
+  --color-teal-800: #005000;
+  --color-teal-900: #003d00;
+  --color-teal-950: #002900;
 
   /* Animations */
   --animate-fade-in: fadeIn 0.2s ease-out;
@@ -50,27 +65,27 @@
 
 /* Customer portal tokens are isolated from the internal dashboard. */
 .customer-portal {
-  --portal-sidebar: #0f172a;
-  --portal-surface-dark: #1e293b;
-  --portal-primary: #0d9488;
-  --portal-emerald: #10b981;
+  --portal-sidebar: #ffffff;
+  --portal-surface-dark: #f4f6f9;
+  --portal-primary: #007e00;
+  --portal-emerald: #007e00;
   --portal-blue: #3b82f6;
   --portal-amber: #f59e0b;
-  --portal-background: #f1f5f9;
+  --portal-background: #f4f6f9;
   --portal-card: #ffffff;
   --portal-text: #0f172a;
   --portal-muted: #64748b;
-  --portal-border: #e2e8f0;
+  --portal-border: #e5e9f0;
   background-color: var(--portal-background);
   color: var(--portal-text);
 }
 
 .customer-portal .portal-welcome {
-  background: linear-gradient(120deg, #0f172a, #115e59 70%, #0f766e);
+  background: linear-gradient(120deg, #004d00, #007e00 68%, #009900);
 }
 
 .customer-portal .text-primary-teal {
-  color: #0f766e;
+  color: #007e00;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -90,7 +105,8 @@ html {
 }
 
 body {
-  @apply bg-slate-50 text-slate-900;
+  background-color: #f4f6f9;
+  @apply text-slate-900;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -273,10 +289,10 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: #0d9488;
+  background: #007e00;
   border: 0;
   color: white;
-  border-radius: 9px;
+  border-radius: 12px;
   padding: 11px 17px;
   height: auto;
   min-height: 42px;
@@ -289,16 +305,16 @@ body {
   flex-shrink: 0;
   align-self: center;
 }
-.btn:hover { background: #0f766e; }
+.btn:hover { background: #006600; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn.secondary, .btn.btn-secondary { background: #e5f3f1; color: #09635e; }
-.btn.btn-secondary:hover { background: #d1e9e6; }
+.btn.secondary, .btn.btn-secondary { background: #eef9ee; color: #006600; }
+.btn.btn-secondary:hover { background: #d5f0d5; }
 
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { text-align: left; padding: 14px 10px; border-bottom: 1px solid #edf0f1; font-size: 14px; }
 .table th { color: #63747c; }
 
-.tag { padding: 5px 9px; background: #e8f5f1; color: #11685f; border-radius: 30px; font-size: 12px; }
+.tag { padding: 5px 9px; background: #eef9ee; color: #006600; border-radius: 30px; font-size: 12px; }
 .badge { padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; display: inline-block; }
 
 .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 820px; align-items: start; }

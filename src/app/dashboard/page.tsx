@@ -1,42 +1,104 @@
 import Link from "next/link";
-import { Package, ArrowRight, TrendingUp, CheckCircle2, Truck } from "lucide-react";
+import {
+  ChevronRight,
+  Users,
+  Truck,
+  Plus,
+  Calendar,
+} from "lucide-react";
 import { requireMember } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
-import { PageHeader } from "@/components/ui/page-header";
-import { MetricCard } from "@/components/ui/metric-card";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { CollectionStatusBadge, Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
-import { DashboardCharts } from "./DashboardCharts";
+import {
+  OverallInsightsChart,
+  ActivityReportCard,
+  type MonthlyInsightPoint,
+  type ActivityTrendPoint,
+} from "./DashboardCharts";
+
+function RingGauge({
+  value,
+  percentage,
+  size = 120,
+  strokeWidth = 10,
+  color = "#007e00",
+  trackColor = "#eceff6",
+}: {
+  value: string | number;
+  percentage: number;
+  size?: number;
+  strokeWidth?: number;
+  color?: string;
+  trackColor?: string;
+}) {
+  const clamped = Math.max(0, Math.min(100, percentage));
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke={trackColor}
+          strokeWidth={strokeWidth}
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth={strokeWidth}
+          strokeDasharray={circumference}
+          strokeDashoffset={dashOffset}
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="absolute text-lg font-bold text-slate-900 tabular-nums">{value}</span>
+    </div>
+  );
+}
+
+const DOT_COLORS = ["#007e00", "#ef8663", "#f6b868", "#7d82b8"];
 
 export default async function Dashboard() {
   const { organizationId, membership } = await requireMember();
 
-  // Fetch real metrics from the database
-  // Get date ranges for weekly data
-  const today = new Date();
+  const now = new Date();
+  const today = new Date(now);
   today.setHours(0, 0, 0, 0);
+
   const weekAgo = new Date(today);
-  weekAgo.setDate(weekAgo.getDate() - 7);
+  weekAgo.setDate(weekAgo.getDate() - 6);
+
+  const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
 
   const [
     customerCount,
     collectionCount,
     assetCount,
+    issuedCertCount,
     pendingCollections,
     inTransitCount,
+    completedCollections,
+    openQuotesCount,
+    verifiedMediaCount,
+    totalMediaCount,
     upcomingCollections,
     recentCollections,
-    collectionsByStatus,
-    collectionsThisMonth,
-    collectionsLastMonth,
     weeklyCollections,
+    weeklyAssets,
+    sixMonthCollections,
+    sixMonthAssets,
   ] = await Promise.all([
     prisma.customer.count({ where: { organizationId } }),
     prisma.collection.count({ where: { organizationId } }),
     prisma.asset.count({ where: { organizationId } }),
-    // Awaiting action: include both legacy (CONFIRMED) and new (APPROVED, SCHEDULED) statuses
-    // This ensures compatibility before and after Phase 3 migration
+    prisma.certificate.count({ where: { organizationId, status: "ISSUED" } }),
     prisma.collection.count({
       where: {
         organizationId,
@@ -49,357 +111,445 @@ export default async function Dashboard() {
         status: { in: ["IN_TRANSIT", "COLLECTED"] },
       },
     }),
-    // Upcoming collections: include CONFIRMED (legacy) and SCHEDULED (new) alongside ASSIGNED
-    // This ensures compatibility before and after Phase 3 migration
+    prisma.collection.count({
+      where: {
+        organizationId,
+        status: "COMPLETED",
+      },
+    }),
+    prisma.quote.count({
+      where: {
+        organizationId,
+        status: { in: ["QUOTE_DRAFT", "QUOTE_SENT"] },
+      },
+    }),
+    prisma.storageMedia.count({
+      where: {
+        organizationId,
+        sanitisationStatus: { in: ["VERIFIED", "DESTROYED", "ERASURE_PASSED"] },
+      },
+    }),
+    prisma.storageMedia.count({ where: { organizationId } }),
     prisma.collection.findMany({
       where: {
         organizationId,
-        status: { in: ["CONFIRMED", "SCHEDULED", "ASSIGNED"] },
-        routeDate: { serviceDate: { gte: new Date() } },
+        status: { in: ["REQUESTED", "CONFIRMED", "APPROVED", "SCHEDULED", "ASSIGNED"] },
       },
       include: {
-        customer: true,
-        routeDate: { include: { zone: true } },
+        customer: { select: { name: true } },
+        routeDate: { select: { serviceDate: true } },
       },
-      orderBy: { routeDate: { serviceDate: "asc" } },
-      take: 5,
+      orderBy: [{ scheduledDate: "asc" }, { createdAt: "desc" }],
+      take: 4,
     }),
     prisma.collection.findMany({
       where: { organizationId },
-      include: { customer: true },
+      include: { customer: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
-      take: 5,
+      take: 4,
     }),
-    prisma.collection.groupBy({
-      by: ["status"],
-      where: { organizationId },
-      _count: { status: true },
-    }),
-    prisma.collection.count({
-      where: {
-        organizationId,
-        createdAt: {
-          gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-        },
-      },
-    }),
-    prisma.collection.count({
-      where: {
-        organizationId,
-        createdAt: {
-          gte: new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1),
-          lt: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-        },
-      },
-    }),
-    // Get collections created in the last 7 days, grouped by day
     prisma.collection.findMany({
-      where: {
-        organizationId,
-        createdAt: { gte: weekAgo },
-      },
+      where: { organizationId, createdAt: { gte: weekAgo } },
+      select: { createdAt: true },
+    }),
+    prisma.asset.findMany({
+      where: { organizationId, createdAt: { gte: weekAgo } },
+      select: { createdAt: true },
+    }),
+    prisma.collection.findMany({
+      where: { organizationId, createdAt: { gte: sixMonthsAgo } },
+      select: { createdAt: true },
+    }),
+    prisma.asset.findMany({
+      where: { organizationId, createdAt: { gte: sixMonthsAgo } },
       select: { createdAt: true },
     }),
   ]);
 
-  // Calculate month-over-month trend
-  const monthTrend =
-    collectionsLastMonth > 0
-      ? Math.round(((collectionsThisMonth - collectionsLastMonth) / collectionsLastMonth) * 100)
-      : collectionsThisMonth > 0
-      ? 100
-      : 0;
-
-  // Prepare status data for chart
-  const statusData = collectionsByStatus.map((item) => ({
-    name: item.status,
-    value: item._count.status,
-    color: getStatusColor(item.status),
-  }));
-
-  // Prepare weekly trend data from real collections
+  // Build 7-day trend series for Activity Report
   const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const weeklyCountByDay: Record<number, number> = {};
-
-  // Initialize all days of the week
-  for (let i = 0; i < 7; i++) {
-    weeklyCountByDay[i] = 0;
+  const activityData: ActivityTrendPoint[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    activityData.push({
+      name: dayNames[d.getDay()],
+      collections: weeklyCollections.filter((c) => c.createdAt.toISOString().slice(0, 10) === key)
+        .length,
+      assets: weeklyAssets.filter((a) => a.createdAt.toISOString().slice(0, 10) === key).length,
+    });
   }
 
-  // Count collections by day of week
-  weeklyCollections.forEach((c) => {
-    const day = new Date(c.createdAt).getDay();
-    weeklyCountByDay[day]++;
-  });
+  // Build 6-month stacked bar series for Overall Insights
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const monthlyInsights: MonthlyInsightPoint[] = [];
+  for (let i = 5; i >= 0; i--) {
+    const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const y = dt.getFullYear();
+    const m = dt.getMonth();
+    const cols = sixMonthCollections.filter(
+      (c) => c.createdAt.getFullYear() === y && c.createdAt.getMonth() === m
+    ).length;
+    const asts = sixMonthAssets.filter(
+      (a) => a.createdAt.getFullYear() === y && a.createdAt.getMonth() === m
+    ).length;
+    monthlyInsights.push({
+      month: monthNames[m],
+      collections: cols,
+      assets: asts,
+      capacity: Math.max(2, Math.round((cols + asts) * 0.25)),
+    });
+  }
 
-  // Create ordered array starting from Monday
-  const weeklyData = [1, 2, 3, 4, 5, 6, 0].map((dayIndex) => ({
-    name: dayNames[dayIndex],
-    value: weeklyCountByDay[dayIndex],
-  }));
+  // Calculate days until next scheduled collection
+  const nextScheduled = upcomingCollections.find((c) => c.scheduledDate || c.routeDate?.serviceDate);
+  const nextDate = nextScheduled?.scheduledDate || nextScheduled?.routeDate?.serviceDate || null;
+  let nextScheduleDisplay = "—";
+  if (nextDate) {
+    const diffDays = Math.max(
+      0,
+      Math.ceil((new Date(nextDate).getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+    );
+    nextScheduleDisplay = diffDays === 0 ? "Today" : `${diffDays}d`;
+  }
+
+  const compliancePct =
+    totalMediaCount > 0 ? Math.round((verifiedMediaCount / totalMediaCount) * 100) : 100;
+  const completedRate =
+    collectionCount > 0 ? Math.round((completedCollections / collectionCount) * 100) : 0;
+
+  const deadlineList = upcomingCollections.length > 0 ? upcomingCollections : recentCollections;
 
   return (
-    <>
-      <PageHeader
-        title="Operations Overview"
-        description={`${membership.organization.name} • Live database records`}
-        actions={
-          <div className="flex gap-2">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+      {/* CENTER MAIN COLUMN */}
+      <div className="xl:col-span-8 space-y-5">
+        {/* Section Title Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div>
+            <h1 className="text-lg font-bold text-slate-900">Overview</h1>
+            <p className="text-xs text-slate-500">{membership.organization.name} • Live Operations</p>
+          </div>
+          <div className="flex items-center gap-3 text-xs font-semibold">
+            <Link
+              href="/dashboard/routes"
+              className="text-slate-500 hover:text-[#007e00] transition-colors inline-flex items-center gap-1"
+            >
+              <Calendar className="h-3.5 w-3.5" />
+              Routes
+            </Link>
             <Link
               href="/dashboard/collections/new"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 transition-colors"
+              className="inline-flex items-center gap-1 rounded-full bg-[#007e00] px-3.5 py-1.5 text-white hover:bg-[#006600] transition-colors shadow-xs"
             >
-              <Package className="w-4 h-4" />
+              <Plus className="h-3.5 w-3.5" />
               Book Collection
             </Link>
           </div>
-        }
-      />
+        </div>
 
-      {/* Bento Grid Layout */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-        <MetricCard
-          title="Total Customers"
-          value={customerCount}
-          iconName="users"
-          trend={customerCount > 0 ? { value: 12, label: "vs last month" } : undefined}
-        />
-        <MetricCard
-          title="Total Collections"
-          value={collectionCount}
-          iconName="package"
-          trend={monthTrend !== 0 ? { value: monthTrend, label: "vs last month" } : undefined}
-        />
-        <MetricCard title="Assets Registered" value={assetCount} iconName="box" />
-        <MetricCard
-          title="Awaiting Action"
-          value={pendingCollections}
-          iconName="clock"
-          subtitle={pendingCollections > 0 ? "Requires attention" : "All clear"}
-        />
-        <MetricCard
-          title="In Transit"
-          value={inTransitCount}
-          iconName="truck"
-          subtitle={inTransitCount > 0 ? "On the road" : "None active"}
-        />
-      </div>
+        {/* 4 Vibrant Bento Overview Tiles */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Tile 1: Main Brand Green #007e00 */}
+          <Link
+            href="/dashboard/collections"
+            className="group relative overflow-hidden rounded-2xl bg-[#007e00] p-5 text-white shadow-sm transition-transform hover:-translate-y-0.5"
+          >
+            <span className="inline-block h-3.5 w-3.5 rounded-full bg-white" />
+            <span className="pointer-events-none absolute right-3 top-3 h-5 w-5 rounded-full border border-white/30" />
+            <span className="pointer-events-none absolute right-3 bottom-3 h-5 w-5 rounded-full border border-white/30" />
+            <p className="mt-5 text-[11px] font-medium text-white/80">All Bookings</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">
+              {collectionCount.toLocaleString()}
+            </p>
+            <p className="mt-1 text-[11px] text-white/80">Total Collections</p>
+          </Link>
 
-      {/* Driver Quick Access */}
-      <div className="mb-6">
-        <Link
-          href="/dashboard/driver"
-          className="flex items-center gap-3 p-4 bg-gradient-to-r from-teal-50 to-cyan-50 border border-teal-200 rounded-lg hover:from-teal-100 hover:to-cyan-100 transition-colors"
-        >
-          <div className="p-2 bg-teal-600 rounded-lg">
-            <Truck className="w-5 h-5 text-white" />
-          </div>
-          <div className="flex-1">
-            <p className="font-medium text-teal-900">Driver Dashboard</p>
-            <p className="text-sm text-teal-700">View and manage your assigned collections</p>
-          </div>
-          <ArrowRight className="w-5 h-5 text-teal-600" />
-        </Link>
-      </div>
+          {/* Tile 2: Coral Accent */}
+          <Link
+            href="/dashboard/assets"
+            className="group relative overflow-hidden rounded-2xl bg-[#ef8663] p-5 text-white shadow-sm transition-transform hover:-translate-y-0.5"
+          >
+            <span className="inline-block h-3.5 w-3.5 rounded-full bg-white" />
+            <span className="pointer-events-none absolute right-3 top-3 h-5 w-5 rounded-full border border-white/35" />
+            <span className="pointer-events-none absolute right-3 bottom-3 h-5 w-5 rounded-full border border-white/35" />
+            <p className="mt-5 text-[11px] font-medium text-white/85">Inventory</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">
+              {assetCount.toLocaleString()}
+            </p>
+            <p className="mt-1 text-[11px] text-white/85">Assets Registered</p>
+          </Link>
 
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-        {/* Collection Trend Chart */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
+          {/* Tile 3: Warm Amber Accent */}
+          <Link
+            href="/dashboard/collections"
+            className="group relative overflow-hidden rounded-2xl bg-[#f6b868] p-5 text-slate-900 shadow-sm transition-transform hover:-translate-y-0.5"
+          >
+            <span className="inline-block h-3.5 w-3.5 rounded-full bg-white" />
+            <span className="pointer-events-none absolute right-3 top-3 h-5 w-5 rounded-full border border-white/50" />
+            <span className="pointer-events-none absolute right-3 bottom-3 h-5 w-5 rounded-full border border-white/50" />
+            <p className="mt-5 text-[11px] font-medium text-slate-800/80">Operations Queue</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">
+              {pendingCollections.toLocaleString()}
+            </p>
+            <p className="mt-1 text-[11px] text-slate-800/80">Awaiting Action</p>
+          </Link>
+
+          {/* Tile 4: Soft Indigo Accent */}
+          <Link
+            href="/dashboard/certificates"
+            className="group relative overflow-hidden rounded-2xl bg-[#7d82b8] p-5 text-white shadow-sm transition-transform hover:-translate-y-0.5"
+          >
+            <span className="inline-block h-3.5 w-3.5 rounded-full bg-white" />
+            <span className="pointer-events-none absolute right-3 top-3 h-5 w-5 rounded-full border border-white/35" />
+            <span className="pointer-events-none absolute right-3 bottom-3 h-5 w-5 rounded-full border border-white/35" />
+            <p className="mt-5 text-[11px] font-medium text-white/85">Compliance</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">
+              {issuedCertCount.toLocaleString()}
+            </p>
+            <p className="mt-1 text-[11px] text-white/85">Certificates Issued</p>
+          </Link>
+        </div>
+
+        {/* Middle 2-Card Analytics Row */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Overall Insights Card */}
+          <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60">
+            <div className="flex items-start justify-between gap-4 mb-3">
               <div>
-                <CardTitle>Collection Activity</CardTitle>
-                <p className="text-sm text-slate-500 mt-1">Weekly processing volume</p>
+                <p className="text-xs font-semibold text-slate-500">Overall Insights</p>
+                <p className="mt-1 text-3xl font-bold text-slate-900 tabular-nums">
+                  {(collectionCount + assetCount).toLocaleString()}
+                </p>
+                <p className="text-xs text-slate-400 mt-0.5">6-month operational volume</p>
               </div>
-              <Badge variant="secondary">{collectionsThisMonth} this month</Badge>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <DashboardCharts weeklyData={weeklyData} statusData={statusData} chartType="area" />
-          </CardContent>
-        </Card>
-
-        {/* Status Breakdown */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle>Status Breakdown</CardTitle>
-            <p className="text-sm text-slate-500 mt-1">Current collection status</p>
-          </CardHeader>
-          <CardContent>
-            <DashboardCharts
-              weeklyData={weeklyData}
-              statusData={statusData}
-              chartType="donut"
-              total={collectionCount}
-            />
-            {/* Status Legend */}
-            <div className="mt-4 space-y-2">
-              {statusData.map((item) => (
-                <div key={item.name} className="flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="w-3 h-3 rounded-full"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <span className="text-slate-600">{formatStatusLabel(item.name)}</span>
-                  </div>
-                  <span className="font-medium text-slate-900">{item.value}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Two-column layout for lists */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Upcoming Collections */}
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="p-2 bg-teal-50 rounded-lg">
-                  <Truck className="w-4 h-4 text-teal-600" />
-                </div>
-                <CardTitle>Upcoming Collections</CardTitle>
-              </div>
-              <Link
-                href="/dashboard/collections"
-                className="text-sm font-medium text-teal-600 hover:text-teal-700 flex items-center gap-1"
-              >
-                View all <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-0">
-            {upcomingCollections.length === 0 ? (
-              <EmptyState
-                iconName="calendar"
-                title="No upcoming collections"
-                description="Schedule collections to see them here."
-                action={{ label: "Book Collection", href: "/dashboard/collections/new" }}
+              <RingGauge
+                value={`${completedRate}%`}
+                percentage={completedRate}
+                size={84}
+                strokeWidth={9}
+                color="#007e00"
+                trackColor="#e8eef7"
               />
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {upcomingCollections.map((collection) => (
-                  <div
-                    key={collection.id}
-                    className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium text-slate-900 truncate">
-                        {collection.customer.name}
-                      </p>
-                      <p className="text-sm text-slate-500">
-                        {collection.routeDate?.serviceDate.toLocaleDateString("en-GB", {
-                          weekday: "short",
-                          day: "numeric",
-                          month: "short",
-                        })}{" "}
-                        • {collection.routeDate?.zone.name}
-                      </p>
-                    </div>
-                    <CollectionStatusBadge status={collection.status} />
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Recent Activity */}
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="p-2 bg-slate-100 rounded-lg">
-                  <TrendingUp className="w-4 h-4 text-slate-600" />
-                </div>
-                <CardTitle>Recent Activity</CardTitle>
-              </div>
-              <Link
-                href="/dashboard/collections"
-                className="text-sm font-medium text-teal-600 hover:text-teal-700 flex items-center gap-1"
-              >
-                View all <ArrowRight className="w-4 h-4" />
-              </Link>
             </div>
-          </CardHeader>
-          <CardContent className="pt-0">
-            {recentCollections.length === 0 ? (
-              <EmptyState
-                iconName="trending-up"
-                title="No recent activity"
-                description="Collection activity will appear here."
-              />
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {recentCollections.map((collection) => (
-                  <div
-                    key={collection.id}
-                    className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium text-slate-900 truncate">{collection.reference}</p>
-                      <p className="text-sm text-slate-500">
-                        {collection.customer.name} •{" "}
-                        {collection.createdAt.toLocaleDateString("en-GB")}
-                      </p>
-                    </div>
-                    <CollectionStatusBadge status={collection.status} />
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
 
-      {/* System Status Footer */}
-      <div className="mt-6 flex items-center justify-between px-4 py-3 bg-white border border-slate-200 rounded-lg">
-        <div className="flex items-center gap-6">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-            <span className="text-sm text-slate-600">System Operational</span>
+            <OverallInsightsChart data={monthlyInsights} />
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-slate-500">Last sync:</span>
-            <span className="text-sm font-medium text-slate-700">
-              {new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+
+          {/* Interactive Activity Report Card */}
+          <ActivityReportCard data={activityData} />
+        </div>
+
+        {/* Bottom 3-Card Row */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Card 1: Pending Tasks */}
+          <Link
+            href="/dashboard/collections"
+            className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60 hover:border-[#007e00]/40 transition-colors flex flex-col justify-between"
+          >
+            <p className="text-sm font-semibold text-slate-800">Tasks</p>
+            <p className="my-3 text-4xl font-bold text-slate-900 tabular-nums">
+              {pendingCollections}
+            </p>
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Pending collections</span>
+              <span className="font-semibold text-[#007e00]">View</span>
+            </div>
+          </Link>
+
+          {/* Card 2: Next Pickup / Deadlines */}
+          <Link
+            href="/dashboard/routes"
+            className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60 hover:border-[#007e00]/40 transition-colors flex flex-col justify-between"
+          >
+            <p className="text-sm font-semibold text-slate-800">Next Pickup</p>
+            <p className="my-3 text-4xl font-bold text-slate-900 tabular-nums">
+              {nextScheduleDisplay}
+            </p>
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Route calendar</span>
+              <span className="font-semibold text-[#007e00]">Open</span>
+            </div>
+          </Link>
+
+          {/* Card 3: Upcoming / Recent List */}
+          <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60">
+            <p className="text-sm font-semibold text-slate-800 mb-3">Upcoming</p>
+            {deadlineList.length === 0 ? (
+              <p className="text-xs text-slate-400 py-4">No collections scheduled yet.</p>
+            ) : (
+              <ul className="space-y-2.5">
+                {deadlineList.map((col, idx) => (
+                  <li key={col.id}>
+                    <Link
+                      href={`/dashboard/collections/${col.id}`}
+                      className="group flex items-center justify-between gap-2 text-xs text-slate-700 hover:text-[#007e00]"
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: DOT_COLORS[idx % DOT_COLORS.length] }}
+                        />
+                        <span className="truncate font-medium">
+                          {col.customer.name} ({col.reference})
+                        </span>
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-[#007e00] flex-shrink-0" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* RIGHT INSIGHTS RAIL */}
+      <div className="xl:col-span-4 space-y-4">
+        {/* Card 1: Operations Snapshot (Sales Report slot) */}
+        <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-900">Operations Snapshot</h2>
+            <Link
+              href="/dashboard/reports"
+              className="text-slate-400 hover:text-[#007e00]"
+              aria-label="View Reports"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <Link
+            href="/dashboard/customers"
+            className="flex items-center gap-3 rounded-xl bg-[#f4f6f9] p-3 hover:bg-[#eef9ee] transition-colors"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#007e00] shadow-xs">
+              <Users className="h-5 w-5" />
             </span>
+            <div>
+              <p className="text-lg font-bold text-slate-900 tabular-nums leading-tight">
+                {customerCount.toLocaleString()}
+              </p>
+              <p className="text-xs text-slate-500">Active Customers</p>
+            </div>
+          </Link>
+
+          <Link
+            href="/dashboard/driver"
+            className="flex items-center gap-3 rounded-xl bg-[#f4f6f9] p-3 hover:bg-[#eef9ee] transition-colors"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#ef8663] shadow-xs">
+              <Truck className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-lg font-bold text-slate-900 tabular-nums leading-tight">
+                {inTransitCount.toLocaleString()}
+              </p>
+              <p className="text-xs text-slate-500">In Transit / Driver Queue</p>
+            </div>
+          </Link>
+        </div>
+
+        {/* Card 2: Workflow Status (Projects Status slot) */}
+        <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60 space-y-2.5">
+          <div className="flex items-center justify-between mb-1">
+            <h2 className="text-sm font-semibold text-slate-900">Pipeline Status</h2>
+            <Link
+              href="/dashboard/collections"
+              className="text-slate-400 hover:text-[#007e00]"
+              aria-label="View Collections"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <Link
+            href="/dashboard/collections"
+            className="flex items-center justify-between gap-2 rounded-xl bg-[#f4f6f9] px-3 py-2.5 hover:bg-slate-100 transition-colors"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="min-w-[34px] rounded-lg bg-white px-2 py-1 text-center text-xs font-bold text-slate-800 shadow-xs tabular-nums">
+                {pendingCollections}
+              </span>
+              <span className="text-xs font-semibold text-slate-700">Scheduled &amp; Pending</span>
+            </div>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+          </Link>
+
+          <Link
+            href="/dashboard/driver"
+            className="flex items-center justify-between gap-2 rounded-xl bg-[#eef9ee] px-3 py-2.5 ring-1 ring-[#007e00]/15 hover:bg-[#d5f0d5]/70 transition-colors"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="min-w-[34px] rounded-lg bg-white px-2 py-1 text-center text-xs font-bold text-[#007e00] shadow-xs tabular-nums">
+                {inTransitCount}
+              </span>
+              <span className="text-xs font-semibold text-[#006600]">Active In Transit</span>
+            </div>
+            <ChevronRight className="h-3.5 w-3.5 text-[#007e00]" />
+          </Link>
+
+          <Link
+            href="/dashboard/quotes"
+            className="flex items-center justify-between gap-2 rounded-xl bg-[#f4f6f9] px-3 py-2.5 hover:bg-slate-100 transition-colors"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="min-w-[34px] rounded-lg bg-white px-2 py-1 text-center text-xs font-bold text-slate-800 shadow-xs tabular-nums">
+                {openQuotesCount}
+              </span>
+              <span className="text-xs font-semibold text-slate-700">Open Commercial Quotes</span>
+            </div>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+          </Link>
+        </div>
+
+        {/* Card 3: Compliance & Sanitisation Ring (Settings radial ring slot) */}
+        <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgb(15_23_42_/_0.03)] border border-slate-200/60 flex flex-col items-center text-center">
+          <div className="flex w-full items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold text-slate-900">Data Compliance</h2>
+            <Link
+              href="/dashboard/destruction"
+              className="text-xs font-semibold text-[#007e00] hover:underline"
+            >
+              Details
+            </Link>
+          </div>
+
+          <RingGauge
+            value={`${compliancePct}%`}
+            percentage={compliancePct}
+            size={132}
+            strokeWidth={12}
+            color="#007e00"
+            trackColor="#eef2f6"
+          />
+
+          <p className="mt-3 text-sm font-semibold text-slate-900">Media Sanitised</p>
+          <p className="text-xs text-slate-500">
+            {verifiedMediaCount} of {totalMediaCount} drives verified
+          </p>
+
+          <div className="mt-4 grid grid-cols-4 gap-2 w-full">
+            <div className="rounded-xl bg-[#f4f6f9] py-2 px-1">
+              <p className="text-xs font-bold text-slate-800 tabular-nums">{collectionCount}</p>
+              <p className="text-[10px] text-slate-400">Jobs</p>
+            </div>
+            <div className="rounded-xl bg-[#f4f6f9] py-2 px-1">
+              <p className="text-xs font-bold text-slate-800 tabular-nums">{assetCount}</p>
+              <p className="text-[10px] text-slate-400">Assets</p>
+            </div>
+            <div className="rounded-xl bg-[#f4f6f9] py-2 px-1">
+              <p className="text-xs font-bold text-slate-800 tabular-nums">{verifiedMediaCount}</p>
+              <p className="text-[10px] text-slate-400">Wiped</p>
+            </div>
+            <div className="rounded-xl bg-[#f4f6f9] py-2 px-1">
+              <p className="text-xs font-bold text-slate-800 tabular-nums">{issuedCertCount}</p>
+              <p className="text-[10px] text-slate-400">Certs</p>
+            </div>
           </div>
         </div>
-        <div className="flex items-center gap-4 text-sm">
-          <span className="text-slate-500">
-            {customerCount} customers • {collectionCount} collections • {assetCount} assets
-          </span>
-        </div>
       </div>
-    </>
+    </div>
   );
-}
-
-function getStatusColor(status: string): string {
-  const colors: Record<string, string> = {
-    DRAFT: "#94a3b8",
-    REQUESTED: "#f59e0b",
-    APPROVED: "#3b82f6",
-    SCHEDULED: "#8b5cf6",
-    ASSIGNED: "#a855f7",
-    IN_TRANSIT: "#06b6d4",
-    COLLECTED: "#10b981",
-    RECEIVED: "#059669",
-    COMPLETED: "#047857",
-    CANCELLED: "#ef4444",
-    EXCEPTION: "#dc2626",
-  };
-  return colors[status] || "#64748b";
-}
-
-function formatStatusLabel(status: string): string {
-  return status
-    .replace(/_/g, " ")
-    .toLowerCase()
-    .replace(/\b\w/g, (l) => l.toUpperCase());
 }

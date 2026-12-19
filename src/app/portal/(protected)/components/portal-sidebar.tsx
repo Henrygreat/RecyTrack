@@ -145,25 +145,27 @@ export function PortalSidebar({
   return (
     <aside
       className={`
-        fixed left-0 top-0 z-40 h-screen bg-midnight-navy
+        fixed left-0 top-0 z-40 h-screen bg-[#f4f6f9] border-r border-slate-200/80
         transition-all duration-300 ease-in-out
         ${isCollapsed ? "w-[72px]" : "w-64"}
         flex flex-col
       `}
     >
       {/* Logo and Brand */}
-      <div className="flex items-center h-16 px-4 border-b border-slate-700/50">
+      <div className="flex items-center h-16 px-4">
         <Link
           href="/portal/dashboard"
-          className="flex items-center gap-3 text-white group"
+          className="flex items-center gap-2.5 text-slate-900 group"
         >
-          <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-primary-teal to-accent-teal flex items-center justify-center shadow-lg group-hover:shadow-primary-teal/25 transition-shadow">
+          <div className="flex-shrink-0 w-9 h-9 rounded-full bg-[#007e00] flex items-center justify-center shadow-sm">
             <Recycle className="w-5 h-5 text-white" />
           </div>
           {!isCollapsed && (
             <div className="overflow-hidden">
-              <div className="font-bold text-base tracking-tight">RecyTrack</div>
-              <div className="text-xs text-slate-400 truncate max-w-[140px]">
+              <div className="font-bold text-base tracking-tight text-slate-900">
+                RecyTrack<span className="text-[#007e00]">.</span>
+              </div>
+              <div className="text-[11px] text-slate-400 truncate max-w-[140px]">
                 {customerReference}
               </div>
             </div>
@@ -173,15 +175,15 @@ export function PortalSidebar({
 
       {/* Customer Info Card */}
       {!isCollapsed && (
-        <div className="mx-3 mt-4 p-3 rounded-lg bg-slate-800/50 border border-slate-700/50">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary-teal/20 flex items-center justify-center flex-shrink-0">
-              <Building2 className="w-4 h-4 text-primary-teal" />
+        <div className="mx-3 mt-1 p-3 rounded-2xl bg-white border border-slate-200/70 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-[#eef9ee] flex items-center justify-center flex-shrink-0">
+              <Building2 className="w-4 h-4 text-[#007e00]" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-white truncate">{customerName}</p>
-              <p className="text-xs text-slate-400">
-                {isAdmin ? "Administrator" : "User"}
+              <p className="text-xs font-semibold text-slate-900 truncate">{customerName}</p>
+              <p className="text-[11px] text-slate-500">
+                {isAdmin ? "Administrator" : "Site Delegate"}
               </p>
             </div>
           </div>
@@ -189,12 +191,10 @@ export function PortalSidebar({
       )}
 
       {/* Navigation Groups */}
-      <nav className="flex-1 overflow-y-auto py-4 px-2 space-y-6 scrollbar-thin scrollbar-thumb-slate-700">
+      <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5">
         {navGroups.map((group) => {
           const visibleItems = group.items.filter((item) => {
-            // Filter admin-only items
             if (item.adminOnly && !isAdmin) return false;
-            // Only show implemented routes
             return implementedRoutes.has(item.href);
           });
 
@@ -203,7 +203,7 @@ export function PortalSidebar({
           return (
             <div key={group.title}>
               {!isCollapsed && (
-                <h3 className="px-3 mb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                <h3 className="px-3 mb-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
                   {group.title}
                 </h3>
               )}
@@ -220,29 +220,36 @@ export function PortalSidebar({
                       href={item.href}
                       title={isCollapsed ? item.label : undefined}
                       className={`
-                        relative flex items-center gap-3 px-3 py-2.5 rounded-lg
+                        relative flex items-center gap-2.5 px-3 py-2 rounded-2xl
                         transition-all duration-150 group
                         ${
                           isActive
-                            ? "bg-teal-700 text-white shadow-lg"
-                            : "text-slate-300 hover:text-white hover:bg-slate-800/50"
+                            ? "bg-white text-slate-900 font-semibold shadow-sm"
+                            : "text-slate-600 font-medium hover:text-slate-900 hover:bg-white/75"
                         }
                         ${isCollapsed ? "justify-center" : ""}
                       `}
                     >
-                      <Icon
-                        className={`w-5 h-5 flex-shrink-0 ${
-                          isActive ? "text-white" : "text-slate-300 group-hover:text-white"
-                        }`}
-                        aria-current={isActive ? "page" : undefined}
-                      />
+                      {isActive ? (
+                        <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-[#007e00] text-white">
+                          <Icon className="w-3.5 h-3.5" aria-current="page" />
+                        </span>
+                      ) : (
+                        <Icon className="w-4 h-4 flex-shrink-0 text-slate-400 group-hover:text-[#007e00]" />
+                      )}
                       {!isCollapsed && (
                         <>
-                          <span className="text-sm font-medium">{item.label}</span>
-                          {item.badge && item.badge > 0 && (
+                          <span className="text-[13px] truncate flex-1">{item.label}</span>
+                          {item.badge && item.badge > 0 ? (
                             <span className="ml-auto px-2 py-0.5 text-xs font-medium rounded-full bg-red-500 text-white">
                               {item.badge}
                             </span>
+                          ) : (
+                            <ChevronRight
+                              className={`h-3.5 w-3.5 flex-shrink-0 ${
+                                isActive ? "text-[#007e00]" : "text-slate-300 group-hover:text-slate-500"
+                              }`}
+                            />
                           )}
                         </>
                       )}
@@ -260,11 +267,20 @@ export function PortalSidebar({
         })}
       </nav>
 
-      {/* Collapse Toggle */}
-      <div className="p-3 border-t border-slate-700/50">
+      {/* Bottom CTA + Collapse Toggle */}
+      <div className="p-3 border-t border-slate-200/70 space-y-2">
+        {!isCollapsed && (
+          <Link
+            href="/portal/book"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#007e00] px-3 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#006600] transition-colors"
+          >
+            <span className="h-2 w-2 rounded-full bg-white/90" />
+            <span>Book Collection</span>
+          </Link>
+        )}
         <button
           onClick={onToggleCollapse}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-xl text-xs text-slate-500 hover:text-slate-900 hover:bg-white transition-colors"
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {isCollapsed ? (

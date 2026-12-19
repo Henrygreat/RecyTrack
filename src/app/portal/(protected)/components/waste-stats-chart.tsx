@@ -17,12 +17,12 @@ interface WasteCategoryPoint {
 }
 
 const CHART_COLORS = [
-  "#0d9488",
+  "#007e00",
+  "#ef8663",
+  "#f6b868",
+  "#7d82b8",
+  "#2e9d5b",
   "#0284c7",
-  "#10b981",
-  "#6366f1",
-  "#f59e0b",
-  "#ec4899",
   "#64748b",
 ];
 
