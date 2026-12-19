@@ -1,11 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Search, Loader2 } from "lucide-react";
 import { createInspection, type InspectionActionState } from "../actions";
-import type { AssetCategory } from "@prisma/client";
-import { ASSET_CATEGORY_LABELS, PHYSICAL_CONDITION_LABELS, FUNCTIONAL_CONDITION_LABELS } from "@/lib/assets";
+import type { AssetCategory, AssetStatus } from "@prisma/client";
+import {
+  ASSET_CATEGORY_LABELS,
+  PHYSICAL_CONDITION_LABELS,
+  FUNCTIONAL_CONDITION_LABELS,
+} from "@/lib/assets";
 
 const INSPECTION_TYPES = [
   { value: "RECEIVING", label: "Receiving Inspection" },
@@ -32,6 +37,7 @@ type Asset = {
   model: string | null;
   category: AssetCategory;
   serialNumber: string | null;
+  status: AssetStatus;
 };
 
 type Template = {
@@ -54,9 +60,70 @@ export function InspectionForm({ assets, templates, preselectedAssetId }: Props)
     {}
   );
   const [selectedAssetId, setSelectedAssetId] = useState(preselectedAssetId || "");
+  const [assetSearch, setAssetSearch] = useState("");
+  const [remoteAssets, setRemoteAssets] = useState<Asset[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
 
-  // Filter templates for selected asset's category
-  const selectedAsset = assets.find((a) => a.id === selectedAssetId);
+  // Merge initial server-loaded assets with any live search results (deduped by id)
+  const allAssets = useMemo(() => {
+    const map = new Map<string, Asset>();
+    for (const a of assets) map.set(a.id, a);
+    for (const a of remoteAssets) map.set(a.id, a);
+    return Array.from(map.values());
+  }, [assets, remoteAssets]);
+
+  // Debounced live search against /api/assets/search so orgs with >250 assets always find matches
+  useEffect(() => {
+    const trimmed = assetSearch.trim();
+    if (trimmed.length < 2) {
+      setRemoteAssets([]);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const res = await fetch(
+          `/api/assets/search?q=${encodeURIComponent(trimmed)}&limit=30`,
+          { signal: controller.signal }
+        );
+        if (res.ok) {
+          const data = (await res.json()) as { assets?: Asset[] };
+          setRemoteAssets(data.assets || []);
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name !== "AbortError") {
+          console.error("Inspection asset search error:", err);
+        }
+      } finally {
+        setIsSearching(false);
+      }
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [assetSearch]);
+
+  // Client-side filtered options (always preserve currently selected asset)
+  const visibleAssets = useMemo(() => {
+    const term = assetSearch.trim().toLowerCase();
+    if (!term) return allAssets;
+
+    return allAssets.filter(
+      (a) =>
+        a.id === selectedAssetId ||
+        a.assetTag.toLowerCase().includes(term) ||
+        (a.serialNumber?.toLowerCase().includes(term) ?? false) ||
+        (a.manufacturer?.toLowerCase().includes(term) ?? false) ||
+        (a.model?.toLowerCase().includes(term) ?? false) ||
+        a.status.toLowerCase().includes(term)
+    );
+  }, [allAssets, assetSearch, selectedAssetId]);
+
+  const selectedAsset = allAssets.find((a) => a.id === selectedAssetId);
   const matchingTemplates = selectedAsset
     ? templates.filter((t) => t.category === selectedAsset.category)
     : [];
@@ -75,11 +142,26 @@ export function InspectionForm({ assets, templates, preselectedAssetId }: Props)
         </div>
       )}
 
-      {/* Asset Selection */}
-      <div>
-        <label htmlFor="assetId" className="block text-sm font-medium text-slate-700 mb-1">
+      {/* Asset Selection with Live Search */}
+      <div className="space-y-2">
+        <label htmlFor="assetId" className="block text-sm font-medium text-slate-700">
           Asset <span className="text-red-500">*</span>
         </label>
+
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <input
+            type="text"
+            value={assetSearch}
+            onChange={(e) => setAssetSearch(e.target.value)}
+            placeholder="Filter or search by asset tag, serial number, make, or model..."
+            className="w-full pl-9 pr-9 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+          />
+          {isSearching && (
+            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-teal-600" />
+          )}
+        </div>
+
         <select
           id="assetId"
           name="assetId"
@@ -88,20 +170,47 @@ export function InspectionForm({ assets, templates, preselectedAssetId }: Props)
           onChange={(e) => setSelectedAssetId(e.target.value)}
           className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
         >
-          <option value="">Select an asset...</option>
-          {assets.map((asset) => (
+          <option value="">
+            {visibleAssets.length === 0
+              ? "No matching assets found..."
+              : `Select an asset (${visibleAssets.length} available)...`}
+          </option>
+          {visibleAssets.map((asset) => (
             <option key={asset.id} value={asset.id}>
               {asset.assetTag} — {ASSET_CATEGORY_LABELS[asset.category]}
-              {asset.manufacturer && ` (${asset.manufacturer}`}
-              {asset.model && ` ${asset.model}`}
-              {asset.manufacturer && ")"}
+              {asset.manufacturer || asset.model
+                ? ` (${[asset.manufacturer, asset.model].filter(Boolean).join(" ")})`
+                : ""}
+              {` [${asset.status.replace(/_/g, " ")}]`}
             </option>
           ))}
         </select>
-        {selectedAsset && (
-          <p className="mt-1 text-xs text-slate-500">
-            Serial: {selectedAsset.serialNumber || "N/A"}
+
+        {allAssets.length === 0 && (
+          <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            No assets exist in this organisation yet.{" "}
+            <Link href="/dashboard/assets/new" className="font-semibold underline">
+              Create an asset first
+            </Link>
+            .
           </p>
+        )}
+
+        {selectedAsset && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600">
+            <span>
+              <strong className="text-slate-800">Tag:</strong>{" "}
+              <span className="font-mono">{selectedAsset.assetTag}</span>
+            </span>
+            <span>
+              <strong className="text-slate-800">Serial:</strong>{" "}
+              <span className="font-mono">{selectedAsset.serialNumber || "N/A"}</span>
+            </span>
+            <span>
+              <strong className="text-slate-800">Status:</strong>{" "}
+              {selectedAsset.status.replace(/_/g, " ")}
+            </span>
+          </div>
         )}
       </div>
 

@@ -1,36 +1,54 @@
-import { redirect } from "next/navigation";
 import { requireMember, STAFF_ROLES } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { InspectionForm } from "../components/inspection-form";
 
+const INSPECTION_PRIORITY_STATUSES = new Set([
+  "RECEIVED",
+  "INSPECTION",
+  "COLLECTED",
+  "EXPECTED",
+  "QUARANTINED",
+  "PROCESSING",
+  "DATA_ERASURE",
+  "READY",
+]);
+
 export default async function NewInspectionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ assetId?: string }>;
+  searchParams: Promise<{ assetId?: string; asset?: string }>;
 }) {
   const { organizationId } = await requireMember(undefined, STAFF_ROLES);
   const params = await searchParams;
+  const requestedAssetId = params.assetId || params.asset;
 
-  // Get assets for selection (or preselect if assetId provided)
-  const [assets, templates] = await Promise.all([
+  const assetSelect = {
+    id: true,
+    assetTag: true,
+    manufacturer: true,
+    model: true,
+    category: true,
+    serialNumber: true,
+    status: true,
+  } as const;
+
+  // Load organization assets across all statuses (not just RECEIVED/INSPECTION)
+  // and explicitly load the requested assetId if provided so preselection never fails.
+  const [recentAssets, preselectedRecord, templates] = await Promise.all([
     prisma.asset.findMany({
-      where: {
-        organizationId,
-        status: { in: ["RECEIVED", "INSPECTION"] },
-      },
-      select: {
-        id: true,
-        assetTag: true,
-        manufacturer: true,
-        model: true,
-        category: true,
-        serialNumber: true,
-      },
-      orderBy: { assetTag: "asc" },
-      take: 200,
+      where: { organizationId },
+      select: assetSelect,
+      orderBy: [{ updatedAt: "desc" }, { assetTag: "asc" }],
+      take: 250,
     }),
+    requestedAssetId
+      ? prisma.asset.findFirst({
+          where: { id: requestedAssetId, organizationId },
+          select: assetSelect,
+        })
+      : Promise.resolve(null),
     prisma.inspectionTemplate.findMany({
       where: { organizationId, isActive: true },
       select: {
@@ -43,10 +61,19 @@ export default async function NewInspectionPage({
     }),
   ]);
 
-  // If assetId provided, verify it exists
-  const preselectedAsset = params.assetId
-    ? assets.find((a) => a.id === params.assetId)
-    : undefined;
+  // Sort active/inspectable assets to the top while keeping all org assets selectable
+  const sortedAssets = [...recentAssets].sort((a, b) => {
+    const aPriority = INSPECTION_PRIORITY_STATUSES.has(a.status) ? 0 : 1;
+    const bPriority = INSPECTION_PRIORITY_STATUSES.has(b.status) ? 0 : 1;
+    if (aPriority !== bPriority) return aPriority - bPriority;
+    return a.assetTag.localeCompare(b.assetTag);
+  });
+
+  // Ensure explicitly requested assetId is always present in the list
+  const assets =
+    preselectedRecord && !sortedAssets.some((a) => a.id === preselectedRecord.id)
+      ? [preselectedRecord, ...sortedAssets]
+      : sortedAssets;
 
   return (
     <>
@@ -61,7 +88,7 @@ export default async function NewInspectionPage({
           <InspectionForm
             assets={assets}
             templates={templates}
-            preselectedAssetId={preselectedAsset?.id}
+            preselectedAssetId={preselectedRecord?.id}
           />
         </CardContent>
       </Card>
