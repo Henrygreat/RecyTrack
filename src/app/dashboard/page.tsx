@@ -8,12 +8,14 @@ import {
 } from "lucide-react";
 import { requireMember } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { getUserDashboardShortcuts } from "@/lib/dashboard-shortcuts";
 import {
   OverallInsightsChart,
   ActivityReportCard,
   type MonthlyInsightPoint,
   type ActivityTrendPoint,
 } from "./DashboardCharts";
+import { MyShortcutsSection } from "./components/my-shortcuts-section";
 
 function RingGauge({
   value,
@@ -66,7 +68,7 @@ function RingGauge({
 const DOT_COLORS = ["#007e00", "#ef8663", "#f6b868", "#7d82b8"];
 
 export default async function Dashboard() {
-  const { organizationId, membership } = await requireMember();
+  const { userId, organizationId, membership } = await requireMember();
 
   const now = new Date();
   const today = new Date(now);
@@ -94,6 +96,7 @@ export default async function Dashboard() {
     weeklyAssets,
     sixMonthCollections,
     sixMonthAssets,
+    savedShortcuts,
   ] = await Promise.all([
     prisma.customer.count({ where: { organizationId } }),
     prisma.collection.count({ where: { organizationId } }),
@@ -164,6 +167,7 @@ export default async function Dashboard() {
       where: { organizationId, createdAt: { gte: sixMonthsAgo } },
       select: { createdAt: true },
     }),
+    getUserDashboardShortcuts(userId, organizationId, membership.role),
   ]);
 
   // Build 7-day trend series for Activity Report
@@ -222,7 +226,8 @@ export default async function Dashboard() {
   const deadlineList = upcomingCollections.length > 0 ? upcomingCollections : recentCollections;
 
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
       {/* CENTER MAIN COLUMN */}
       <div className="xl:col-span-8 space-y-5">
         {/* Section Title Row */}
@@ -550,6 +555,14 @@ export default async function Dashboard() {
           </div>
         </div>
       </div>
+      </div>
+
+      {/* Customisable My Shortcuts section below the fixed Overview rows */}
+      <MyShortcutsSection
+        organizationId={organizationId}
+        userRole={membership.role}
+        initialShortcutIds={savedShortcuts}
+      />
     </div>
   );
 }

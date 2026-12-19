@@ -4,107 +4,37 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard,
-  Users,
-  Package,
-  Calendar,
-  Warehouse,
-  Shield,
-  FileText,
-  BarChart3,
   Settings,
-  UserCog,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
   LogOut,
-  Box,
-  ClipboardCheck,
-  ShieldAlert,
-  GitBranch,
   QrCode,
-  Award,
-  AlertTriangle,
-  UserPlus,
-  Receipt,
-  PiggyBank,
   Check,
   Building2,
   Loader2,
   Search,
   Truck,
   Plus,
+  GripVertical,
 } from "lucide-react";
 import type { UserOrganizationSummary } from "@/lib/access";
+import {
+  getPermittedNavGroups,
+  isPinnableNavItem,
+} from "@/lib/dashboard-navigation";
 import { switchActiveOrganization } from "@/app/dashboard/org-actions";
-
-interface NavItem {
-  label: string;
-  href: string;
-  icon: typeof LayoutDashboard;
-  badge?: string;
-}
-
-interface NavGroup {
-  label: string;
-  items: NavItem[];
-}
-
-const navigation: NavGroup[] = [
-  {
-    label: "Operations",
-    items: [
-      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-      { label: "Customers", href: "/dashboard/customers", icon: Users },
-      { label: "Collections", href: "/dashboard/collections", icon: Package },
-      { label: "Route Calendar", href: "/dashboard/routes", icon: Calendar },
-      { label: "Driver Queue", href: "/dashboard/driver", icon: Truck },
-    ],
-  },
-  {
-    label: "Asset Management",
-    items: [
-      { label: "Asset Inventory", href: "/dashboard/assets", icon: Box },
-      { label: "Scan Mode", href: "/dashboard/scan", icon: QrCode },
-      { label: "Inspections", href: "/dashboard/inspections", icon: ClipboardCheck },
-      { label: "Warehouse", href: "/dashboard/warehouse", icon: Warehouse },
-      { label: "Quarantine", href: "/dashboard/quarantine", icon: ShieldAlert },
-      { label: "Chain of Custody", href: "/dashboard/custody", icon: GitBranch },
-      { label: "Data Destruction", href: "/dashboard/destruction", icon: Shield },
-    ],
-  },
-  {
-    label: "Compliance",
-    items: [
-      { label: "Certificates", href: "/dashboard/certificates", icon: Award },
-      { label: "Compliance Centre", href: "/dashboard/compliance", icon: ShieldAlert },
-      { label: "Policies", href: "/dashboard/compliance/policies", icon: FileText },
-      { label: "Exceptions", href: "/dashboard/compliance/exceptions", icon: AlertTriangle },
-      { label: "Audits", href: "/dashboard/compliance/audits", icon: ClipboardCheck },
-    ],
-  },
-  {
-    label: "Business",
-    items: [
-      { label: "Quotes", href: "/dashboard/quotes", icon: Receipt },
-      { label: "Rebates", href: "/dashboard/rebates", icon: PiggyBank },
-      { label: "Documents", href: "/dashboard/documents", icon: FileText },
-      { label: "Reports", href: "/dashboard/reports", icon: BarChart3 },
-    ],
-  },
-  {
-    label: "Administration",
-    items: [
-      { label: "Users", href: "/dashboard/users", icon: UserCog },
-      { label: "Registrations", href: "/dashboard/registrations", icon: UserPlus },
-    ],
-  },
-];
+import { DashboardNavIcon } from "./dashboard-nav-icon";
+import {
+  SHORTCUT_DRAG_MIME,
+  useShortcutEdit,
+} from "./shortcut-edit-context";
 
 interface SidebarProps {
   organizationId: string;
   organizationName: string;
   organizations?: UserOrganizationSummary[];
+  userRole: string;
   collapsed?: boolean;
   onToggle?: () => void;
   onSignOut: () => void;
@@ -114,6 +44,7 @@ export function Sidebar({
   organizationId,
   organizationName,
   organizations = [],
+  userRole,
   collapsed = false,
   onToggle,
   onSignOut,
@@ -124,10 +55,19 @@ export function Sidebar({
   const [navFilter, setNavFilter] = useState("");
   const [isSwitching, startTransition] = useTransition();
 
+  const {
+    isEditingShortcuts,
+    pinnedShortcutIds,
+    activeDrag,
+    setActiveDrag,
+  } = useShortcutEdit();
+
+  const pinnedSet = new Set(pinnedShortcutIds);
   const hasMultipleOrgs = organizations.length > 1;
   const filterTerm = navFilter.trim().toLowerCase();
 
-  const filteredGroups = navigation
+  const permittedGroups = getPermittedNavGroups(userRole);
+  const filteredGroups = permittedGroups
     .map((group) => ({
       ...group,
       items: filterTerm
@@ -174,7 +114,7 @@ export function Sidebar({
           {onToggle && (
             <button
               onClick={onToggle}
-              className="p-1.5 rounded-full text-slate-400 hover:bg-white hover:text-slate-700 transition-colors"
+              className="p-1.5 rounded-full text-slate-500 hover:bg-white hover:text-slate-800 transition-colors"
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
               <ChevronLeft
@@ -248,7 +188,7 @@ export function Sidebar({
                           >
                             <div className="min-w-0">
                               <div className="truncate">{org.organizationName}</div>
-                              <div className="text-[10px] text-slate-400">{org.role}</div>
+                              <div className="text-[10px] text-slate-500">{org.role}</div>
                             </div>
                             {isCurrent && <Check className="h-3.5 w-3.5 text-[#007e00] flex-shrink-0" />}
                           </button>
@@ -258,12 +198,18 @@ export function Sidebar({
                   )}
                 </>
               ) : (
-                <div className="flex items-center gap-2 px-1.5 py-0.5 text-xs text-slate-500">
+                <div className="flex items-center gap-2 px-1.5 py-0.5 text-xs text-slate-600">
                   <Building2 className="h-3.5 w-3.5 text-[#007e00] flex-shrink-0" />
                   <span className="truncate font-medium text-slate-700">{organizationName}</span>
                 </div>
               )}
             </div>
+
+            {isEditingShortcuts && (
+              <div className="rounded-xl border border-[#007e00]/30 bg-[#eef9ee] px-3 py-2 text-[11px] font-medium text-[#005a00]">
+                Drag any module below into <span className="font-bold">My Shortcuts</span>.
+              </div>
+            )}
           </div>
         )}
 
@@ -281,36 +227,85 @@ export function Sidebar({
                   const isActive =
                     pathname === item.href ||
                     (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
-                  const Icon = item.icon;
+                  const pinnable = isPinnableNavItem(item);
+                  const isPinned = pinnable && pinnedSet.has(item.id);
+                  const canDrag = isEditingShortcuts && pinnable && !isPinned;
+                  const isDraggingThis =
+                    activeDrag?.source === "sidebar" && activeDrag.id === item.id;
 
                   return (
-                    <li key={item.href}>
+                    <li key={item.id}>
                       <Link
-                        href={item.badge ? "#" : item.href}
+                        href={item.href}
+                        draggable={canDrag}
+                        data-shortcut-id={item.id}
+                        title={
+                          canDrag
+                            ? `Drag ${item.label} into My Shortcuts`
+                            : collapsed
+                            ? item.label
+                            : undefined
+                        }
+                        onDragStart={
+                          canDrag
+                            ? (e) => {
+                                e.dataTransfer.effectAllowed = "copy";
+                                e.dataTransfer.setData(
+                                  SHORTCUT_DRAG_MIME,
+                                  JSON.stringify({ source: "sidebar", id: item.id })
+                                );
+                                e.dataTransfer.setData("text/plain", item.id);
+                                setActiveDrag({ source: "sidebar", id: item.id });
+                              }
+                            : undefined
+                        }
+                        onDragEnd={
+                          canDrag
+                            ? () => {
+                                setActiveDrag(null);
+                              }
+                            : undefined
+                        }
                         className={`group flex items-center gap-2.5 px-3 py-2 rounded-2xl text-sm transition-all ${
                           isActive
                             ? "bg-white text-slate-900 font-semibold shadow-sm"
-                            : item.badge
-                            ? "text-slate-400 cursor-not-allowed"
-                            : "text-slate-600 font-medium hover:bg-white/70 hover:text-slate-900"
-                        }`}
-                        onClick={item.badge ? (e) => e.preventDefault() : undefined}
+                            : "text-slate-700 font-medium hover:bg-white/75 hover:text-slate-900"
+                        } ${
+                          canDrag
+                            ? "cursor-grab active:cursor-grabbing ring-1 ring-dashed ring-[#007e00]/35 hover:ring-[#007e00]"
+                            : ""
+                        } ${isDraggingThis ? "opacity-50" : ""}`}
                       >
                         {isActive ? (
                           <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-[#007e00] text-white">
-                            <Icon className="w-3.5 h-3.5" />
+                            <DashboardNavIcon name={item.icon} className="w-3.5 h-3.5" />
                           </span>
                         ) : (
-                          <Icon className="w-4 h-4 flex-shrink-0 text-slate-500 group-hover:text-[#007e00]" />
+                          <DashboardNavIcon
+                            name={item.icon}
+                            className="w-4 h-4 flex-shrink-0 text-slate-500 group-hover:text-[#007e00]"
+                          />
                         )}
                         {!collapsed && (
                           <>
                             <span className="flex-1 truncate text-[13px]">{item.label}</span>
-                            <ChevronRight
-                              className={`h-3.5 w-3.5 flex-shrink-0 transition-colors ${
-                                isActive ? "text-[#007e00]" : "text-slate-400 group-hover:text-slate-600"
-                              }`}
-                            />
+                            {isEditingShortcuts && isPinned ? (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#eef9ee] px-2 py-0.5 text-[10px] font-semibold text-[#007e00] flex-shrink-0">
+                                <Check className="h-2.5 w-2.5" />
+                                Pinned
+                              </span>
+                            ) : canDrag ? (
+                              <GripVertical
+                                className="h-3.5 w-3.5 flex-shrink-0 text-[#007e00]"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <ChevronRight
+                                className={`h-3.5 w-3.5 flex-shrink-0 transition-colors ${
+                                  isActive ? "text-[#007e00]" : "text-slate-400 group-hover:text-slate-600"
+                                }`}
+                              />
+                            )}
                           </>
                         )}
                       </Link>
@@ -370,7 +365,7 @@ export function Sidebar({
 
           <button
             onClick={onSignOut}
-            className="flex w-full items-center justify-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:bg-white hover:text-slate-900 transition-colors"
+            className="flex w-full items-center justify-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-white hover:text-slate-900 transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
             {!collapsed && <span>Sign out</span>}
