@@ -8,6 +8,7 @@ import { canAccessSite, requireCustomerAccess } from "@/lib/portal-access";
 import { checkInvitationRateLimit } from "@/lib/rate-limit";
 import { isEmailConfigured, sendInvitationEmail } from "@/lib/email";
 import { generateCollectionReference, recordStatusChange } from "@/lib/collections";
+import { createSupportThreadWithMessage } from "@/lib/support-chat";
 import type { CustomerRole, Role } from "@prisma/client";
 
 // ============================================
@@ -531,15 +532,15 @@ export async function markAllPortalNotificationsRead(): Promise<{ success: boole
 
 const supportMessageSchema = z.object({
   category: z.string().trim().min(1).max(60),
-  subject: z.string().trim().min(2, "Please enter a brief subject").max(150),
-  message: z.string().trim().min(5, "Please describe how we can help").max(2000),
+  subject: z.string().trim().min(1, "Please enter a brief subject").max(150),
+  message: z.string().trim().min(1, "Please enter a message").max(2000),
 });
 
 export async function submitPortalSupportMessage(input: {
   category: string;
   subject: string;
   message: string;
-}): Promise<{ success?: boolean; error?: string }> {
+}): Promise<{ success?: boolean; threadId?: string; error?: string }> {
   try {
     const ctx = await requireCustomerAccess();
     const parsed = supportMessageSchema.safeParse(input);
@@ -552,14 +553,28 @@ export async function submitPortalSupportMessage(input: {
       select: { name: true, email: true },
     });
 
+    const senderName = user?.name || user?.email || "Portal User";
+
+    const { thread } = await createSupportThreadWithMessage({
+      organizationId: ctx.organizationId,
+      customerId: ctx.customerId,
+      customerName: ctx.customerAccess.customer.name,
+      userId: ctx.userId,
+      senderName,
+      senderEmail: user?.email,
+      category: parsed.data.category,
+      subject: parsed.data.subject,
+      body: parsed.data.message,
+    });
+
     await notifyOrgStaff({
       organizationId: ctx.organizationId,
       roles: ["OWNER", "ADMIN", "OPERATIONS"],
-      title: `Portal Support: ${parsed.data.subject}`,
-      message: `${ctx.customerAccess.customer.name} (${user?.name || user?.email || "Portal user"}) [${parsed.data.category}]: ${parsed.data.message}`,
-      entityType: "Customer",
-      entityId: ctx.customerId,
-      actionUrl: `/dashboard/customers/${ctx.customerId}`,
+      title: `Support Chat: ${thread.subject}`,
+      message: `${ctx.customerAccess.customer.name} (${senderName}) [${thread.category}]: ${thread.lastMessagePreview}`,
+      entityType: "SupportThread",
+      entityId: thread.id,
+      actionUrl: `/dashboard/support?thread=${encodeURIComponent(thread.id)}`,
     });
 
     await prisma.auditLog.create({
@@ -567,13 +582,13 @@ export async function submitPortalSupportMessage(input: {
         organizationId: ctx.organizationId,
         actorUserId: ctx.userId,
         action: "PORTAL_SUPPORT_MESSAGE",
-        entityType: "Customer",
-        entityId: ctx.customerId,
-        details: parsed.data,
+        entityType: "SupportThread",
+        entityId: thread.id,
+        details: { ...parsed.data, customerId: ctx.customerId },
       },
     });
 
-    return { success: true };
+    return { success: true, threadId: thread.id };
   } catch (error) {
     console.error("Submit support message error:", error);
     return { error: "Could not send support message. Please try again." };

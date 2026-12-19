@@ -25,7 +25,8 @@ export type DashboardNavIconName =
   | "bar-chart-3"
   | "user-cog"
   | "user-plus"
-  | "settings";
+  | "settings"
+  | "message-circle";
 
 export interface DashboardNavItem {
   id: string;
@@ -88,6 +89,14 @@ export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
         href: "/dashboard/driver",
         group: "Operations",
         icon: "truck",
+      },
+      {
+        id: "support",
+        label: "Support Chat",
+        href: "/dashboard/support",
+        group: "Operations",
+        icon: "message-circle",
+        allowedRoles: MANAGEMENT_ROLES,
       },
     ],
   },

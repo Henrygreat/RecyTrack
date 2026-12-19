@@ -22,6 +22,7 @@ import {
   UserCog,
   UserPlus,
   Settings,
+  MessageCircle,
 } from "lucide-react";
 import type { DashboardNavIconName } from "@/lib/dashboard-navigation";
 
@@ -47,6 +48,7 @@ const ICON_MAP: Record<DashboardNavIconName, typeof LayoutDashboard> = {
   "user-cog": UserCog,
   "user-plus": UserPlus,
   settings: Settings,
+  "message-circle": MessageCircle,
 };
 
 export function DashboardNavIcon({
